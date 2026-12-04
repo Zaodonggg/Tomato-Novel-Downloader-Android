@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -511,6 +512,7 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                                 if (running) openWeb() else launchServer()
                             },
                             enabled = !busy && portIssue == null,
+                            colors = ButtonDefaults.buttonColorsPrimary(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -522,19 +524,23 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                             )
                         }
                         Spacer(Modifier.height(8.dp))
-                        TextButton(
-                            text = stringResource(R.string.btn_stop),
+                        Button(
                             onClick = { stopServer() },
                             enabled = running && !busy,
+                            colors = ButtonDefaults.buttonColors(),
                             modifier = Modifier.fillMaxWidth(),
-                        )
+                        ) {
+                            Text(stringResource(R.string.btn_stop))
+                        }
                         Spacer(Modifier.height(8.dp))
-                        TextButton(
-                            text = stringResource(R.string.btn_update_backend),
+                        Button(
                             onClick = { downloadBinary(hasBinary) },
                             enabled = !busy,
+                            colors = ButtonDefaults.buttonColors(),
                             modifier = Modifier.fillMaxWidth(),
-                        )
+                        ) {
+                            Text(stringResource(R.string.btn_update_backend))
+                        }
                     }
                 }
 
