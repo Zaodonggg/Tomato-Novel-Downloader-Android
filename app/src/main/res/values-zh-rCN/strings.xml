@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">番茄下载器</string>
+    <string name="header_subtitle">Tomato Novel Downloader</string>
+
+    <string name="section_status">状态</string>
+    <string name="section_connection">连接</string>
+    <string name="section_actions">操作</string>
+    <string name="section_error">错误信息</string>
+    <string name="section_language">语言</string>
+
+    <string name="status_missing">未安装</string>
+    <string name="status_preparing">准备启动…</string>
+    <string name="status_downloading">正在下载主程序…</string>
+    <string name="status_checking_port">检查端口 %1$d…</string>
+    <string name="status_starting">启动后端…</string>
+    <string name="status_running">已启动 · 127.0.0.1:%1$d</string>
+    <string name="status_start_failed">启动失败</string>
+    <string name="status_failed">失败</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_download_failed">下载失败</string>
+    <string name="error_port_in_use">端口 %1$d 已被占用</string>
+    <string name="status_ready">待启动</string>
+
+    <string name="binary_downloaded">主程序 %1$s · 已安装</string>
+    <string name="binary_missing">主程序还没安装，启动时会自动下载（约 9 MB）</string>
+    <string name="progress_percent">%1$d%%</string>
+    <string name="progress_working">处理中…</string>
+
+    <string name="row_port">端口</string>
+    <string name="row_port_value">127.0.0.1:%1$s</string>
+    <string name="row_password">网页密码</string>
+    <string name="password_set">已设置</string>
+    <string name="password_unset">未设置</string>
+    <string name="row_data_dir">小说存放位置</string>
+    <string name="data_dir_default">App 专属目录</string>
+
+    <string name="btn_start">启动</string>
+    <string name="btn_open">打开网页</string>
+    <string name="btn_stop">停止</string>
+    <string name="btn_update_backend">更新主程序</string>
+    <string name="btn_retry">重试</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_save">保存</string>
+    <string name="btn_grant">前往授权</string>
+
+    <string name="dialog_port_title">端口</string>
+    <string name="dialog_port_summary">只监听 127.0.0.1，范围 1024–65535</string>
+    <string name="dialog_port_label">端口</string>
+    <string name="dialog_password_title">网页密码</string>
+    <string name="dialog_password_summary">留空就是不需要密码</string>
+    <string name="dialog_password_label">密码</string>
+    <string name="dialog_password_hint">有设置密码的话，网页会要求先输入密码</string>
+    <string name="dialog_data_title">小说存放位置</string>
+    <string name="dialog_data_summary">下载的小说会存在这个文件夹</string>
+    <string name="dialog_data_label">文件夹路径</string>
+    <string name="dialog_data_hint">例如：/storage/emulated/0/Download/Tomato</string>
+    <string name="dialog_data_error_abs">请输入完整路径（/ 开头）</string>
+    <string name="dialog_data_error_write">这个路径不能写入，请授权文件访问或换一个</string>
+    <string name="dialog_data_permission_note">App 专属目录以外的路径需要「所有文件访问」权限</string>
+
+    <string name="port_err_empty">请先填入端口号</string>
+    <string name="port_err_not_number">端口只能是数字</string>
+    <string name="port_err_too_long">端口最大到 65535</string>
+    <string name="port_err_leading_zero">端口不能用 0 开头</string>
+    <string name="port_err_too_small">只能用 1024–65535（1024 以下需要 root）</string>
+    <string name="port_err_too_large">端口最大到 65535</string>
+
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_row">语言</string>
+    <string name="lang_dialog_title">语言</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_en">English</string>
+
+    <string name="theme_light_desc">切换到深色模式</string>
+    <string name="theme_dark_desc">切换到浅色模式</string>
+
+    <string name="footer_text">小说与设置存放在上面显示的文件夹里。主程序放在 App 专属目录；如果不存在，启动时会自动从 GitHub Releases 下载。</string>
+
+    <string name="web_title">番茄小说</string>
+    <string name="web_back">返回</string>
+    <string name="web_stop_service">关闭服务</string>
+    <string name="dl_format">输出格式</string>
+    <string name="dl_results">搜索结果</string>
+    <string name="dl_title_with_chapters">%1$s（共 %2$d 章）</string>
+    <string name="dl_download">下载</string>
+    <string name="section_download">下载</string>
+    <string name="dl_entry_summary">不用开网页，直接搜索书名或贴链接</string>
+    <string name="dl_entry">搜索下载</string>
+    <string name="dl_title">书籍</string>
+    <string name="dl_search_hint">书名、作者或 ID</string>
+    <string name="dl_search_btn">搜索</string>
+    <string name="dl_hint">输入书名或 ID 后搜索</string>
+    <string name="dl_no_results">没有找到匹配的书</string>
+    <string name="dl_cancel">取消</string>
+    <string name="dl_chapters">%1$d 章</string>
+    <string name="dl_progress">%1$d / %2$d 章</string>
+    <string name="dl_finished">已完结</string>
+    <string name="dl_ongoing">连载中</string>
+    <string name="job_queued">排队中</string>
+    <string name="job_running">下载中</string>
+    <string name="job_done">完成</string>
+    <string name="job_failed">失败</string>
+    <string name="job_partial">部分失败</string>
+    <string name="job_canceled">已取消</string>
+</resources>

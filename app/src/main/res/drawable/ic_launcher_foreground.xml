@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 蕃茄本體 -->
+    <path
+        android:fillColor="#E5453C"
+        android:pathData="M54,34 C67,34 78,44 78,58 C78,71 68,80 54,80 C40,80 30,71 30,58 C30,44 41,34 54,34 Z" />
+    <!-- 葉子 -->
+    <path
+        android:fillColor="#3E9C4A"
+        android:pathData="M54,36 L47,26 L55,29 L58,22 L61,30 L71,27 L63,37 Z" />
+    <!-- 梗 -->
+    <path
+        android:fillColor="#2F7A39"
+        android:pathData="M52,24 h4 v10 h-4 Z" />
+</vector>
