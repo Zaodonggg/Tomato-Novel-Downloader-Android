@@ -365,7 +365,14 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
 
     if (showDownload) {
         BackHandler { showDownload = false }
-        DownloadScreen(onBack = { showDownload = false })
+        DownloadScreen(
+            onBack = {
+                showDownload = false
+                running = false
+                refreshInfo()
+                status = restingStatus()
+            },
+        )
         return
     }
 
@@ -511,23 +518,19 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                             )
                         }
                         Spacer(Modifier.height(10.dp))
-                        Row(
+                        TextButton(
+                            text = stringResource(R.string.btn_stop),
+                            onClick = { stopServer() },
+                            enabled = running && !busy,
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TextButton(
-                                text = stringResource(R.string.btn_stop),
-                                onClick = { stopServer() },
-                                enabled = running && !busy,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(
-                                text = stringResource(R.string.btn_update_backend),
-                                onClick = { downloadBinary(hasBinary) },
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(
+                            text = stringResource(R.string.btn_update_backend),
+                            onClick = { downloadBinary(hasBinary) },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
 

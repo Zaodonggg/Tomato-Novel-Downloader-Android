@@ -104,4 +104,9 @@
     <string name="job_failed">失敗</string>
     <string name="job_partial">部分失敗</string>
     <string name="job_canceled">已取消</string>
+    <string name="refresh_pull">下拉重新整理</string>
+    <string name="refresh_release">放開重新整理</string>
+    <string name="refresh_refreshing">重新整理中…</string>
+    <string name="refresh_done">完成</string>
+    <string name="dl_searching">搜尋中…</string>
 </resources>

@@ -129,17 +129,15 @@ fun DownloadScreen(onBack: () -> Unit) {
     // 離開時把快取清乾淨（有任務在跑就只清縮圖）
     fun leave() {
         val url = base
-        val jobRunning = job?.isFinished == false
-        val activeBook = job?.bookId
         val ids = (previewed + results.map { it.bookId }).distinct()
-            .filter { it.isNotBlank() && it != activeBook }
-        // 清理全部丟到背景做，避免離開時卡一下
+            .filter { it.isNotBlank() && it != job?.bookId }
+        // 離開就停掉後端，並把快取清乾淨
         backgroundScope.launch {
             if (url != null) ids.forEach { id -> runCatching { Api.cleanupPreview(url, id) } }
+            Server.stop()
+            delay(300)
             CacheCleaner.cleanPreviews(ctx)
-            if (!jobRunning) {
-                if (Server.isAlive) CacheCleaner.cleanCache(ctx) else CacheCleaner.cleanAll(ctx)
-            }
+            CacheCleaner.cleanAll(ctx)
         }
         onBack()
     }
@@ -432,9 +430,20 @@ fun DownloadScreen(onBack: () -> Unit) {
                 SmallTitle(stringResource(R.string.dl_results))
 
                 // 只有結果這一塊可以下拉刷新
+                val stateTexts = if (searching) {
+                    listOf("", "", stringResource(R.string.dl_searching), "")
+                } else {
+                    listOf(
+                        stringResource(R.string.refresh_pull),
+                        stringResource(R.string.refresh_release),
+                        stringResource(R.string.refresh_refreshing),
+                        stringResource(R.string.refresh_done),
+                    )
+                }
                 PullToRefresh(
                     isRefreshing = refreshing || searching,
                     onRefresh = { refresh() },
+                    refreshTexts = stateTexts,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
