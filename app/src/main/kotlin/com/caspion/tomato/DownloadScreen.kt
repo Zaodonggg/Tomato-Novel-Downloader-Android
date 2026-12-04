@@ -77,6 +77,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /** 離開畫面後還要能跑完的小工作（清理快取用） */
 private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -287,7 +288,7 @@ fun DownloadScreen(onBack: () -> Unit) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .clickable { leave() },
                         contentAlignment = Alignment.Center,
@@ -316,7 +317,7 @@ fun DownloadScreen(onBack: () -> Unit) {
                     trailingIcon = {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .clickable(enabled = query.isNotBlank() && !searching) { doSearch() },
                             contentAlignment = Alignment.Center,
@@ -469,6 +470,7 @@ fun DownloadScreen(onBack: () -> Unit) {
                                         .fillMaxWidth()
                                         .padding(horizontal = 12.dp, vertical = 4.dp),
                                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                    pressFeedbackType = PressFeedbackType.Sink,
                                     onClick = { confirmBook = book },
                                 ) {
                                     Row(modifier = Modifier.fillMaxWidth()) {
