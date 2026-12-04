@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         // 每次開 App：後端沒在跑就清掉上次留下的快取（封面、目錄快取、工作目錄）
         if (!Server.isAlive) {
             val appContext = applicationContext
-            Thread { CacheCleaner.prune(appContext) }.start()
+            Thread { CacheCleaner.cleanAll(appContext) }.start()
         }
         setContent {
             val systemDark = Prefs.systemDark(this)

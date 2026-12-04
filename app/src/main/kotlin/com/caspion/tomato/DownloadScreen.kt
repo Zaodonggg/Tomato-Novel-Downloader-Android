@@ -125,20 +125,21 @@ fun DownloadScreen(onBack: () -> Unit) {
         }
     }
 
-    // 離開時把這次預覽產生的封面快取資料夾刪掉
+    // 離開時把快取清乾淨（有任務在跑就只清縮圖）
     fun leave() {
         val url = base
-        if (url != null) {
-            val activeBook = job?.bookId
-            val ids = (previewed + results.map { it.bookId }).distinct()
-                .filter { it.isNotBlank() && it != activeBook }
-            if (ids.isNotEmpty()) {
-                backgroundScope.launch {
-                    ids.forEach { id -> runCatching { Api.cleanupPreview(url, id) } }
-                }
+        val jobRunning = job?.isFinished == false
+        val activeBook = job?.bookId
+        val ids = (previewed + results.map { it.bookId }).distinct()
+            .filter { it.isNotBlank() && it != activeBook }
+        // 清理全部丟到背景做，避免離開時卡一下
+        backgroundScope.launch {
+            if (url != null) ids.forEach { id -> runCatching { Api.cleanupPreview(url, id) } }
+            CacheCleaner.cleanPreviews(ctx)
+            if (!jobRunning) {
+                if (Server.isAlive) CacheCleaner.cleanCache(ctx) else CacheCleaner.cleanAll(ctx)
             }
         }
-        CacheCleaner.cleanPreviews(ctx)
         onBack()
     }
 
