@@ -129,15 +129,17 @@ fun DownloadScreen(onBack: () -> Unit) {
     // 離開時把快取清乾淨（有任務在跑就只清縮圖）
     fun leave() {
         val url = base
+        val jobRunning = job?.isFinished == false
+        val activeBook = job?.bookId
         val ids = (previewed + results.map { it.bookId }).distinct()
-            .filter { it.isNotBlank() && it != job?.bookId }
-        // 離開就停掉後端，並把快取清乾淨
+            .filter { it.isNotBlank() && it != activeBook }
+        // 只清快取，不動後端（後端要不要關由使用者自己決定）
         backgroundScope.launch {
             if (url != null) ids.forEach { id -> runCatching { Api.cleanupPreview(url, id) } }
-            Server.stop()
-            delay(300)
             CacheCleaner.cleanPreviews(ctx)
-            CacheCleaner.cleanAll(ctx)
+            if (!jobRunning) {
+                if (Server.isAlive) CacheCleaner.cleanCache(ctx) else CacheCleaner.cleanAll(ctx)
+            }
         }
         onBack()
     }

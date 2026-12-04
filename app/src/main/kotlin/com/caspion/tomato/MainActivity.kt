@@ -368,9 +368,13 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
         DownloadScreen(
             onBack = {
                 showDownload = false
-                running = false
+                running = Server.isAlive
                 refreshInfo()
-                status = restingStatus()
+                status = if (Server.isAlive) {
+                    Status.Running(Server.currentPort)
+                } else {
+                    restingStatus()
+                }
             },
         )
         return
@@ -517,14 +521,14 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                                 },
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(8.dp))
                         TextButton(
                             text = stringResource(R.string.btn_stop),
                             onClick = { stopServer() },
                             enabled = running && !busy,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(8.dp))
                         TextButton(
                             text = stringResource(R.string.btn_update_backend),
                             onClick = { downloadBinary(hasBinary) },
