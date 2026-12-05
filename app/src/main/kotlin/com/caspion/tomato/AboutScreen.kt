@@ -123,20 +123,13 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
                     error = ctx.getString(R.string.about_no_release)
                     return@launch
                 }
-                val updateTitle = ctx.getString(R.string.notif_update_title)
-                ProgressNotificationService.start(ctx, updateTitle)
-                val file = withContext(Dispatchers.IO) {
-                    Updater.download(ctx, url) { p ->
-                        progress = p
-                        p?.let { ProgressNotificationService.update(ctx, (it * 100).toInt(), updateTitle) }
-                    }
+                val ok = performUpdateDownload(ctx, url) { p -> progress = p }
+                if (ok) {
+                    statusLine = ctx.getString(R.string.about_install_started)
+                } else {
+                    error = ctx.getString(R.string.about_install_failed)
                 }
-                Updater.install(ctx, file)
-                statusLine = ctx.getString(R.string.about_install_started)
-            } catch (t: Throwable) {
-                error = ctx.getString(R.string.about_install_failed)
             } finally {
-                ProgressNotificationService.stop(ctx)
                 downloading = false
                 progress = null
             }
@@ -459,64 +452,17 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
 
     val updateInfo = release
     if (showUpdateDialog && updateInfo != null) {
-        OverlayDialog(
-            show = true,
-            title = stringResource(R.string.about_new_version),
-            onDismissRequest = { showUpdateDialog = false },
-            renderInRootScaffold = true,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.about_current_version, AppInfo.version(ctx)),
-                    style = MiuixTheme.textStyles.body2,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.about_latest_version, updateInfo.tag),
-                    style = MiuixTheme.textStyles.body2,
-                )
-                val lines = changelogLines(updateInfo.body)
-                if (lines.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.about_changelog),
-                        style = MiuixTheme.textStyles.body2,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    lines.forEach { line ->
-                        Text(
-                            text = "•  $line",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = hintColor,
-                            modifier = Modifier.padding(vertical = 2.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    TextButton(
-                        text = stringResource(R.string.btn_cancel),
-                        onClick = { showUpdateDialog = false },
-                        modifier = Modifier.weight(1f),
-                    )
-                    top.yukonga.miuix.kmp.basic.Button(
-                        onClick = {
-                            showUpdateDialog = false
-                            directUpdate()
-                        },
-                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.dl_download))
-                    }
-                }
-            }
-        }
-    }}
+        UpdateInfoDialog(
+            info = updateInfo,
+            downloading = downloading,
+            onDismiss = { showUpdateDialog = false },
+            onDownload = {
+                showUpdateDialog = false
+                directUpdate()
+            },
+        )
+    }
+}
 
 /** GitHub Releases 的最小封裝 */
 /** 從 release body 抽出幾行 changelog */
@@ -785,7 +731,6 @@ private fun ChevronMark() {
 @Composable
 fun AutoUpdateDialog(ctx: Context) {
     val scope = rememberCoroutineScope()
-    val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     var info by remember { mutableStateOf<ReleaseInfo?>(null) }
     var downloading by remember { mutableStateOf(false) }
 
@@ -804,81 +749,21 @@ fun AutoUpdateDialog(ctx: Context) {
 
     val update = info
     if (update != null) {
-        OverlayDialog(
-            show = true,
-            title = stringResource(R.string.about_new_version),
-            onDismissRequest = { if (!downloading) info = null },
-            renderInRootScaffold = true,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.about_current_version, AppInfo.version(ctx)),
-                    style = MiuixTheme.textStyles.body2,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.about_latest_version, update.tag),
-                    style = MiuixTheme.textStyles.body2,
-                )
-                val lines = changelogLines(update.body)
-                if (lines.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.about_changelog),
-                        style = MiuixTheme.textStyles.body2,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    lines.forEach { line ->
-                        Text(
-                            text = "•  $line",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = hintColor,
-                            modifier = Modifier.padding(vertical = 2.dp),
-                        )
+        UpdateInfoDialog(
+            info = update,
+            downloading = downloading,
+            onDismiss = { if (!downloading) info = null },
+            onDownload = {
+                val url = update.apkUrl
+                if (!downloading && url != null) {
+                    scope.launch {
+                        downloading = true
+                        performUpdateDownload(ctx, url)
+                        downloading = false
+                        info = null
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    TextButton(
-                        text = stringResource(R.string.btn_cancel),
-                        onClick = { if (!downloading) info = null },
-                        modifier = Modifier.weight(1f),
-                    )
-                    top.yukonga.miuix.kmp.basic.Button(
-                        onClick = {
-                            val url = update.apkUrl ?: return@Button
-                            if (downloading) return@Button
-                            scope.launch {
-                                downloading = true
-                                val title = ctx.getString(R.string.notif_update_title)
-                                ProgressNotificationService.start(ctx, title)
-                                try {
-                                    val file = withContext(Dispatchers.IO) {
-                                        Updater.download(ctx, url) { p ->
-                                            p?.let { ProgressNotificationService.update(ctx, (it * 100).toInt(), title) }
-                                        }
-                                    }
-                                    Updater.install(ctx, file)
-                                    info = null
-                                } catch (t: Throwable) {
-                                    Logger.e("auto update failed", t)
-                                } finally {
-                                    ProgressNotificationService.stop(ctx)
-                                    downloading = false
-                                }
-                            }
-                        },
-                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.dl_download))
-                    }
-                }
-            }
-        }
+            },
+        )
     }
 }

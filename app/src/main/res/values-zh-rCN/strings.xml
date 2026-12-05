@@ -156,7 +156,6 @@
     <string name="about_current_version">当前版本：%1$s</string>
     <string name="about_latest_version">最新版本：%1$s</string>
     <string name="about_changelog">更新内容</string>
-    <string name="btn_view">查看</string>
     <string name="update_channel">更新频道</string>
     <string name="channel_release">正式版</string>
     <string name="channel_canary">测试版</string>
