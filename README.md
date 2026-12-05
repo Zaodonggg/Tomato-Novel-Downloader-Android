@@ -1,7 +1,5 @@
 # 番茄下載器（Tomato Downloader）
 
-> 目前版本：**1.0 (2026-12-05)**
-
 一個給 [Tomato-Novel-Downloader](https://github.com/zhongbai2333/Tomato-Novel-Downloader) 用的 Android 啟動器：
 不用 Termux、不用 MT 管理器，安裝後直接開 App，就會在本機起服務、用系統 WebView 開網頁介面。
 
