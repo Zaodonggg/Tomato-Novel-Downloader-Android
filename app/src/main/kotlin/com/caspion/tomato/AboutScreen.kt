@@ -499,7 +499,7 @@ object Updater {
             readTimeout = 20_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "TomatoLauncher")
+            setRequestProperty("User-Agent", "TomatoDownloader/1.0 (Android)")
         }
         return try {
             val code = conn.responseCode
@@ -535,7 +535,7 @@ object Updater {
             connectTimeout = 20_000
             readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "TomatoLauncher")
+            setRequestProperty("User-Agent", "TomatoDownloader/1.0 (Android)")
         }
         try {
             val code = conn.responseCode

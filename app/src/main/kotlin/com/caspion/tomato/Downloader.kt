@@ -128,7 +128,7 @@ object Downloader {
         conn.instanceFollowRedirects = true
         conn.connectTimeout = 20_000
         conn.readTimeout = 30_000
-        conn.setRequestProperty("User-Agent", "TomatoLauncher/1.0 (Android)")
+        conn.setRequestProperty("User-Agent", "TomatoDownloader/1.0 (Android)")
         conn.setRequestProperty("Accept", "*/*")
         return conn
     }

@@ -1,4 +1,4 @@
-# 番茄下載器（Tomato Launcher）
+# 番茄下載器（Tomato Downloader）
 
 > 目前版本：**1.0 (2026-12-05)**
 

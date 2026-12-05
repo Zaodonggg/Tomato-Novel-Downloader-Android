@@ -21,5 +21,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TomatoLauncher"
+rootProject.name = "TomatoDownloader"
 include(":app")
