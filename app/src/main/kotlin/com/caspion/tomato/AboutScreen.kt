@@ -621,9 +621,12 @@ object Updater {
         }
     }
 
-    /** Canary 頻道：取 releases 清單裡第一個 pre-release，沒有就退回第一個 */
+    /**
+     * Canary 頻道：從 releases 清單中選「versionCode 最大」的版本，
+     * 正式版與 pre-release 都算（只要比目前新就該收到）。
+     */
     private fun latestCanary(): ReleaseInfo? {
-        val listUrl = AppInfo.releasesApi.replace("/releases/latest", "/releases?per_page=20")
+        val listUrl = AppInfo.releasesApi.replace("/releases/latest", "/releases?per_page=30")
         val conn = (URL(listUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -636,16 +639,21 @@ object Updater {
             if (code !in 200..299) throw java.io.IOException("HTTP $code")
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val arr = org.json.JSONArray(body)
-            if (arr.length() == 0) return null
-            var chosen: JSONObject? = null
+            var best: JSONObject? = null
+            var bestCode = -1L
+            var bestCreated = ""
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                if (o.optBoolean("prerelease")) {
-                    chosen = o
-                    break
+                if (o.optBoolean("draft")) continue
+                val c = parseVersionCode(o.optString("body")) ?: 0L
+                val created = o.optString("created_at")
+                if (c > bestCode || (c == bestCode && created > bestCreated)) {
+                    best = o
+                    bestCode = c
+                    bestCreated = created
                 }
             }
-            if (chosen == null) chosen = arr.getJSONObject(0)
+            val chosen = best ?: return null
             val assets = chosen.optJSONArray("assets")
             var apk: String? = null
             if (assets != null) {
