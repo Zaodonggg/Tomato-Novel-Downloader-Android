@@ -13,6 +13,15 @@ object AppInfo {
     val avatarUrl: String get() = "https://github.com/$GITHUB_USER.png"
     val releasesApi: String get() = "https://api.github.com/repos/$REPO/releases/latest"
 
+    /** 真正用來比較新舊的版本號（遞增整數） */
+    fun versionCode(ctx: Context): Long = runCatching {
+        @Suppress("DEPRECATION")
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { info ->
+            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
+            else @Suppress("DEPRECATION") info.versionCode.toLong()
+        }
+    }.getOrDefault(0L)
+
     fun version(ctx: Context): String = runCatching {
         @Suppress("DEPRECATION")
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()

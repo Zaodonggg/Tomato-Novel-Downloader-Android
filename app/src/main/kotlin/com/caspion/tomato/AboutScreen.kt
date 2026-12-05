@@ -85,7 +85,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
             try {
                 val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
-                val newer = info != null && isNewerVersion(info.tag, AppInfo.version(ctx))
+                val newer = info != null && isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))
                 statusLine = when {
                     info == null -> ctx.getString(R.string.about_no_release)
                     newer -> ctx.getString(R.string.about_update_available, info.tag)
@@ -107,9 +107,18 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
             error = null
             progress = null
             try {
-                val info = release ?: withContext(Dispatchers.IO) { Updater.latest(channel) }
+                val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
-                val url = info?.apkUrl
+                if (info == null) {
+                    statusLine = ctx.getString(R.string.about_no_release)
+                    return@launch
+                }
+                // 已經是最新版就不下載
+                if (!isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))) {
+                    statusLine = ctx.getString(R.string.about_up_to_date)
+                    return@launch
+                }
+                val url = info.apkUrl
                 if (url.isNullOrBlank()) {
                     error = ctx.getString(R.string.about_no_release)
                     return@launch
@@ -186,8 +195,10 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
                     Text(
                         text = line,
                         style = MiuixTheme.textStyles.footnote1,
-                        color = if (release != null && isNewerVersion(
+                        color = if (release != null && isNewerRelease(
+                                release?.code,
                                 release?.tag.orEmpty(),
+                                AppInfo.versionCode(ctx),
                                 AppInfo.version(ctx),
                             )
                         ) {
@@ -522,11 +533,32 @@ fun changelogLines(body: String): List<String> =
         .take(8)
         .toList()
 
-data class ReleaseInfo(val tag: String, val apkUrl: String?, val pageUrl: String, val body: String = "")
+data class ReleaseInfo(
+    val tag: String,
+    val apkUrl: String?,
+    val pageUrl: String,
+    val body: String = "",
+    val code: Long? = null,
+)
 
 /** 取版本號內的數字段，用來比較新舊 */
 fun versionParts(v: String): List<Int> =
     Regex("\\d+").findAll(v).map { it.value.toIntOrNull() ?: 0 }.toList()
+
+/** 從 release body 抓 versionCode（格式：versionCode: 102） */
+fun parseVersionCode(body: String): Long? =
+    Regex("(?i)version[\\s_-]?code\\s*[:：=]?\\s*(\\d+)")
+        .find(body)?.groupValues?.getOrNull(1)?.toLongOrNull()
+
+fun isNewerRelease(
+    latestCode: Long?,
+    latestName: String,
+    currentCode: Long,
+    currentName: String,
+): Boolean {
+    if (latestCode != null) return latestCode > currentCode
+    return isNewerVersion(latestName, currentName)
+}
 
 fun isNewerVersion(latest: String, current: String): Boolean {
     val a = versionParts(latest)
@@ -636,6 +668,7 @@ object Updater {
                 apkUrl = apk,
                 pageUrl = json.optString("html_url"),
                 body = json.optString("body"),
+                code = parseVersionCode(json.optString("body")),
             )
         } finally {
             conn.disconnect()
@@ -683,6 +716,7 @@ object Updater {
                 apkUrl = apk,
                 pageUrl = chosen.optString("html_url"),
                 body = chosen.optString("body"),
+                code = parseVersionCode(chosen.optString("body")),
             )
         } finally {
             conn.disconnect()

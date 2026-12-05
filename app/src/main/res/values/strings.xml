@@ -125,7 +125,7 @@
     <string name="about_direct_update">Direct update</string>
     <string name="about_direct_update_summary">Download and install from GitHub</string>
     <string name="about_checking">Checking…</string>
-    <string name="about_up_to_date">You\'re up to date</string>
+    <string name="about_up_to_date">You\'re up to date.</string>
     <string name="about_update_available">Available: %1$s</string>
     <string name="about_no_release">No releases yet</string>
     <string name="about_check_failed">Couldn\'t check for updates</string>
