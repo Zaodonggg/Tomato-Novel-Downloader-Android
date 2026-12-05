@@ -18,7 +18,7 @@ android {
         minSdk = 33
         targetSdk = 37
         versionCode = 102
-        versionName = "1.1 canary 2"
+        versionName = "canary 2"
     }
 
     signingConfigs {

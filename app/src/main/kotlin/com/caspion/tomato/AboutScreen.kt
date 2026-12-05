@@ -506,12 +506,12 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
                     top.yukonga.miuix.kmp.basic.Button(
                         onClick = {
                             showUpdateDialog = false
-                            openUrl(ctx, updateInfo.pageUrl)
+                            directUpdate()
                         },
                         colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(stringResource(R.string.btn_view))
+                        Text(stringResource(R.string.dl_download))
                     }
                 }
             }
