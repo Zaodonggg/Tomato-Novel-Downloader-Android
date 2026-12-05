@@ -584,10 +584,14 @@ private fun openUrl(ctx: Context, url: String) {
 
 object Updater {
     fun latest(channel: String = "release"): ReleaseInfo? {
-        if (channel == "canary") return latestCanary()
+        if (channel == "canary") return latestCanary() ?: latestFromLatestApi()
         // 正式版頻道：優先從清單挑「非 canary」的最高 versionCode；
         // 這樣 canary 即使以一般 release 發佈（為了排在 Releases 最上面）也不會被正式版用戶收到。
-        latestStable()?.let { return it }
+        return latestStable() ?: latestFromLatestApi()
+    }
+
+    /** 直接抓 /releases/latest（清單被限流時的退路） */
+    private fun latestFromLatestApi(): ReleaseInfo? {
         val conn = (URL(AppInfo.releasesApi).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -646,9 +650,10 @@ object Updater {
         }
         return try {
             val code = conn.responseCode
-            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            if (code !in 200..299) return null
             val body = conn.inputStream.bufferedReader().use { it.readText() }
-            val arr = org.json.JSONArray(body)
+            val arr = runCatching { org.json.JSONArray(body) }.getOrNull() ?: return null
+            if (arr.length() == 0) return null
             var best: JSONObject? = null
             var bestCode = -1L
             var bestCreated = ""
