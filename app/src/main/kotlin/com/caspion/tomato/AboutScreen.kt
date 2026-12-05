@@ -47,6 +47,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -68,25 +69,29 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
     val accent = MiuixTheme.colorScheme.primary
 
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var channel by remember { mutableStateOf(Prefs.updateChannel(ctx)) }
     var statusLine by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    fun checkUpdate() {
+    fun checkUpdate(showDialog: Boolean = false) {
         if (checking) return
         scope.launch {
             checking = true
             error = null
             try {
-                val info = withContext(Dispatchers.IO) { Updater.latest() }
+                val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
+                val newer = info != null && isNewerVersion(info.tag, AppInfo.version(ctx))
                 statusLine = when {
                     info == null -> ctx.getString(R.string.about_no_release)
-                    info.tag == AppInfo.version(ctx) -> ctx.getString(R.string.about_up_to_date)
-                    else -> ctx.getString(R.string.about_update_available, info.tag)
+                    newer -> ctx.getString(R.string.about_update_available, info.tag)
+                    else -> ctx.getString(R.string.about_up_to_date)
                 }
+                if (showDialog && newer) showUpdateDialog = true
             } catch (t: Throwable) {
                 statusLine = ctx.getString(R.string.about_check_failed)
             } finally {
@@ -102,7 +107,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
             error = null
             progress = null
             try {
-                val info = release ?: withContext(Dispatchers.IO) { Updater.latest() }
+                val info = release ?: withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
                 val url = info?.apkUrl
                 if (url.isNullOrBlank()) {
@@ -181,7 +186,11 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
                     Text(
                         text = line,
                         style = MiuixTheme.textStyles.footnote1,
-                        color = if (release != null && release?.tag != AppInfo.version(ctx)) {
+                        color = if (release != null && isNewerVersion(
+                                release?.tag.orEmpty(),
+                                AppInfo.version(ctx),
+                            )
+                        ) {
                             accent
                         } else {
                             hintColor
@@ -246,13 +255,27 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
                     .padding(horizontal = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
+                OverlayDropdownPreference(
+                    items = listOf(
+                        stringResource(R.string.channel_release),
+                        stringResource(R.string.channel_canary),
+                    ),
+                    selectedIndex = if (channel == "canary") 1 else 0,
+                    title = stringResource(R.string.update_channel),
+                    onSelectedIndexChange = { index ->
+                        channel = if (index == 1) "canary" else "release"
+                        Prefs.setUpdateChannel(ctx, channel)
+                        release = null
+                        statusLine = null
+                    },
+                )
                 ArrowPreference(
                     title = stringResource(R.string.about_check_update),
                     summary = when {
                         checking -> stringResource(R.string.about_checking)
                         else -> stringResource(R.string.about_check_update_summary)
                     },
-                    onClick = { checkUpdate() },
+                    onClick = { checkUpdate(showDialog = true) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.about_direct_update),
@@ -422,6 +445,98 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
 
     }
 
+
+    val updateInfo = release
+    if (showUpdateDialog && updateInfo != null) {
+        OverlayDialog(
+            show = true,
+            title = stringResource(R.string.about_new_version),
+            onDismissRequest = { showUpdateDialog = false },
+            renderInRootScaffold = true,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.about_current_version, AppInfo.version(ctx)),
+                    style = MiuixTheme.textStyles.body2,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.about_latest_version, updateInfo.tag),
+                    style = MiuixTheme.textStyles.body2,
+                )
+                val lines = changelogLines(updateInfo.body)
+                if (lines.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(R.string.about_changelog),
+                        style = MiuixTheme.textStyles.body2,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    lines.forEach { line ->
+                        Text(
+                            text = "•  $line",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = hintColor,
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TextButton(
+                        text = stringResource(R.string.btn_cancel),
+                        onClick = { showUpdateDialog = false },
+                        modifier = Modifier.weight(1f),
+                    )
+                    top.yukonga.miuix.kmp.basic.Button(
+                        onClick = {
+                            showUpdateDialog = false
+                            openUrl(ctx, updateInfo.pageUrl)
+                        },
+                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.btn_view))
+                    }
+                }
+            }
+        }
+    }}
+
+/** GitHub Releases 的最小封裝 */
+/** 從 release body 抽出幾行 changelog */
+fun changelogLines(body: String): List<String> =
+    body.lineSequence()
+        .map { raw ->
+            raw.trim()
+                .replace(Regex("^#+\\s*"), "")
+                .replace(Regex("^[-*]\\s*"), "")
+                .replace("**", "")
+                .trim()
+        }
+        .filter { it.isNotBlank() && !it.startsWith("![") && !it.startsWith("[") }
+        .take(8)
+        .toList()
+
+data class ReleaseInfo(val tag: String, val apkUrl: String?, val pageUrl: String, val body: String = "")
+
+/** 取版本號內的數字段，用來比較新舊 */
+fun versionParts(v: String): List<Int> =
+    Regex("\\d+").findAll(v).map { it.value.toIntOrNull() ?: 0 }.toList()
+
+fun isNewerVersion(latest: String, current: String): Boolean {
+    val a = versionParts(latest)
+    val b = versionParts(current)
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val x = a.getOrElse(i) { 0 }
+        val y = b.getOrElse(i) { 0 }
+        if (x != y) return x > y
+    }
+    return false
 }
 
 @Composable
@@ -489,11 +604,9 @@ private fun openUrl(ctx: Context, url: String) {
     }
 }
 
-/** GitHub Releases 的最小封裝 */
-data class ReleaseInfo(val tag: String, val apkUrl: String?, val pageUrl: String)
-
 object Updater {
-    fun latest(): ReleaseInfo? {
+    fun latest(channel: String = "release"): ReleaseInfo? {
+        if (channel == "canary") return latestCanary()
         val conn = (URL(AppInfo.releasesApi).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -522,6 +635,54 @@ object Updater {
                 tag = json.optString("tag_name"),
                 apkUrl = apk,
                 pageUrl = json.optString("html_url"),
+                body = json.optString("body"),
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Canary 頻道：取 releases 清單裡第一個 pre-release，沒有就退回第一個 */
+    private fun latestCanary(): ReleaseInfo? {
+        val listUrl = AppInfo.releasesApi.replace("/releases/latest", "/releases?per_page=20")
+        val conn = (URL(listUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "TomatoDownloader/1.0 (Android)")
+        }
+        return try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val arr = org.json.JSONArray(body)
+            if (arr.length() == 0) return null
+            var chosen: JSONObject? = null
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                if (o.optBoolean("prerelease")) {
+                    chosen = o
+                    break
+                }
+            }
+            if (chosen == null) chosen = arr.getJSONObject(0)
+            val assets = chosen.optJSONArray("assets")
+            var apk: String? = null
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
+                        apk = asset.optString("browser_download_url")
+                        break
+                    }
+                }
+            }
+            ReleaseInfo(
+                tag = chosen.optString("tag_name"),
+                apkUrl = apk,
+                pageUrl = chosen.optString("html_url"),
+                body = chosen.optString("body"),
             )
         } finally {
             conn.disconnect()

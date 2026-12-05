@@ -153,4 +153,12 @@
     <string name="log_empty">No logs yet</string>
     <string name="log_all">All</string>
     <string name="notif_update_title">Updating programme</string>
+    <string name="about_new_version">New version available</string>
+    <string name="about_current_version">Current version: %1$s</string>
+    <string name="about_latest_version">Latest version: %1$s</string>
+    <string name="about_changelog">What\'s new</string>
+    <string name="btn_view">View</string>
+    <string name="update_channel">Update channel</string>
+    <string name="channel_release">Release</string>
+    <string name="channel_canary">Canary</string>
 </resources>

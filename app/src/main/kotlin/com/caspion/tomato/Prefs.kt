@@ -51,6 +51,12 @@ object Prefs {
     fun setBarStyle(ctx: Context, value: Int) =
         sp(ctx).edit().putInt("bar_style", value).apply()
 
+    /** 更新頻道：release 正式版、canary 測試版 */
+    fun updateChannel(ctx: Context): String = sp(ctx).getString("update_channel", "release").orEmpty()
+
+    fun setUpdateChannel(ctx: Context, value: String) =
+        sp(ctx).edit().putString("update_channel", value).apply()
+
     /** 日誌等級：0 一般、1 除錯 */
     fun logLevel(ctx: Context): Int = sp(ctx).getInt("log_level", 0)
 
