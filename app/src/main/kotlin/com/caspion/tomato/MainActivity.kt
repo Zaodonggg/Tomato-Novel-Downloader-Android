@@ -478,6 +478,8 @@ private fun TomatoApp(
         return
     }
 
+    AutoUpdateDialog(ctx)
+
     val pagerState = rememberPagerState(initialPage = tab.ordinal) { Tab.entries.size }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page -> tab = Tab.entries[page] }

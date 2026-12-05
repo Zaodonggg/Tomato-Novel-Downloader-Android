@@ -776,3 +776,109 @@ private fun ChevronMark() {
         modifier = Modifier.size(16.dp),
     )
 }
+
+
+/**
+ * App 啟動時自動檢查更新：有新版本就彈出對話框（取消 / Download）。
+ * 已是最新則安靜略過。
+ */
+@Composable
+fun AutoUpdateDialog(ctx: Context) {
+    val scope = rememberCoroutineScope()
+    val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    var info by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val channel = Prefs.updateChannel(ctx)
+        val latest = withContext(Dispatchers.IO) {
+            runCatching { Updater.latest(channel) }.getOrNull()
+        }
+        Logger.d("auto update check: latest=${latest?.tag} code=${latest?.code}")
+        if (latest != null &&
+            isNewerRelease(latest.code, latest.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))
+        ) {
+            info = latest
+        }
+    }
+
+    val update = info
+    if (update != null) {
+        OverlayDialog(
+            show = true,
+            title = stringResource(R.string.about_new_version),
+            onDismissRequest = { if (!downloading) info = null },
+            renderInRootScaffold = true,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.about_current_version, AppInfo.version(ctx)),
+                    style = MiuixTheme.textStyles.body2,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.about_latest_version, update.tag),
+                    style = MiuixTheme.textStyles.body2,
+                )
+                val lines = changelogLines(update.body)
+                if (lines.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(R.string.about_changelog),
+                        style = MiuixTheme.textStyles.body2,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    lines.forEach { line ->
+                        Text(
+                            text = "•  $line",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = hintColor,
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TextButton(
+                        text = stringResource(R.string.btn_cancel),
+                        onClick = { if (!downloading) info = null },
+                        modifier = Modifier.weight(1f),
+                    )
+                    top.yukonga.miuix.kmp.basic.Button(
+                        onClick = {
+                            val url = update.apkUrl ?: return@Button
+                            if (downloading) return@Button
+                            scope.launch {
+                                downloading = true
+                                val title = ctx.getString(R.string.notif_update_title)
+                                ProgressNotificationService.start(ctx, title)
+                                try {
+                                    val file = withContext(Dispatchers.IO) {
+                                        Updater.download(ctx, url) { p ->
+                                            p?.let { ProgressNotificationService.update(ctx, (it * 100).toInt(), title) }
+                                        }
+                                    }
+                                    Updater.install(ctx, file)
+                                    info = null
+                                } catch (t: Throwable) {
+                                    Logger.e("auto update failed", t)
+                                } finally {
+                                    ProgressNotificationService.stop(ctx)
+                                    downloading = false
+                                }
+                            }
+                        },
+                        colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.dl_download))
+                    }
+                }
+            }
+        }
+    }
+}
