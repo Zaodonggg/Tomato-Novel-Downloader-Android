@@ -585,6 +585,9 @@ private fun openUrl(ctx: Context, url: String) {
 object Updater {
     fun latest(channel: String = "release"): ReleaseInfo? {
         if (channel == "canary") return latestCanary()
+        // 正式版頻道：優先從清單挑「非 canary」的最高 versionCode；
+        // 這樣 canary 即使以一般 release 發佈（為了排在 Releases 最上面）也不會被正式版用戶收到。
+        latestStable()?.let { return it }
         val conn = (URL(AppInfo.releasesApi).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -621,11 +624,18 @@ object Updater {
         }
     }
 
+    /** 正式版：排除 tag 含 canary 的版本 */
+    private fun latestStable(): ReleaseInfo? = latestFromList { tag ->
+        !tag.contains("canary", ignoreCase = true)
+    }
+
     /**
      * Canary 頻道：從 releases 清單中選「versionCode 最大」的版本，
      * 正式版與 pre-release 都算（只要比目前新就該收到）。
      */
-    private fun latestCanary(): ReleaseInfo? {
+    private fun latestCanary(): ReleaseInfo? = latestFromList { true }
+
+    private fun latestFromList(accept: (String) -> Boolean): ReleaseInfo? {
         val listUrl = AppInfo.releasesApi.replace("/releases/latest", "/releases?per_page=30")
         val conn = (URL(listUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
@@ -645,6 +655,7 @@ object Updater {
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 if (o.optBoolean("draft")) continue
+                if (!accept(o.optString("tag_name"))) continue
                 val c = parseVersionCode(o.optString("body")) ?: 0L
                 val created = o.optString("created_at")
                 if (c > bestCode || (c == bestCode && created > bestCreated)) {
