@@ -114,6 +114,7 @@ object Downloader {
                     part.delete()
                 }
                 dest.setExecutable(true, false)
+                Prefs.setBinaryTag(ctx, tag)
                 return dest
             } catch (t: Throwable) {
                 part.delete()

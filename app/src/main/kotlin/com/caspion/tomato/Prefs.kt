@@ -51,6 +51,12 @@ object Prefs {
     fun setBarStyle(ctx: Context, value: Int) =
         sp(ctx).edit().putInt("bar_style", value).apply()
 
+    /** 目前已安裝的主程式版本（上游 tag） */
+    fun binaryTag(ctx: Context): String = sp(ctx).getString("binary_tag", "").orEmpty()
+
+    fun setBinaryTag(ctx: Context, tag: String) =
+        sp(ctx).edit().putString("binary_tag", tag).apply()
+
     /** 更新頻道：release 正式版、canary 測試版 */
     fun updateChannel(ctx: Context): String = sp(ctx).getString("update_channel", "release").orEmpty()
 

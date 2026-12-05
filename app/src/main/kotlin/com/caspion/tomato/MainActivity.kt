@@ -268,6 +268,7 @@ private fun TomatoApp(
     var errorText by remember { mutableStateOf<String?>(null) }
     var binaryLine by remember { mutableStateOf("") }
     var hasBinary by remember { mutableStateOf(false) }
+    var binaryUpdate by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(Server.isAlive) }
     var showWeb by remember { mutableStateOf(false) }
     var webUrl by remember { mutableStateOf("") }
@@ -333,6 +334,7 @@ private fun TomatoApp(
                     }
                 }
                 refreshInfo()
+                binaryUpdate = null
                 if (Server.isAlive) {
                     // 換了新主程式：重啟後端讓新版本生效
                     status = Status.Preparing
@@ -462,6 +464,17 @@ private fun TomatoApp(
             Server.isAlive -> Status.Running(Server.currentPort)
             hasBinary -> Status.Ready
             else -> Status.Missing
+        }
+        // 檢查上游主程式是否有新版
+        val latest = withContext(Dispatchers.IO) {
+            runCatching { Downloader.latestTag() }.getOrNull()
+        }
+        if (latest != null) {
+            val installed = Prefs.binaryTag(ctx)
+            when {
+                installed.isEmpty() -> if (hasBinary) Prefs.setBinaryTag(ctx, latest)
+                installed != latest -> binaryUpdate = latest
+            }
         }
     }
 
@@ -678,7 +691,26 @@ private fun TomatoApp(
                                     .padding(horizontal = 12.dp),
                                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                             ) {
-                                Text(statusLabel(status), style = MiuixTheme.textStyles.headline2)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = statusLabel(status),
+                                        style = MiuixTheme.textStyles.headline2,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    binaryUpdate?.let { tag ->
+                                        Text(
+                                            text = stringResource(
+                                                R.string.bin_update_available,
+                                                tag,
+                                            ),
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            color = MiuixTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = binaryLine,

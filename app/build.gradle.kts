@@ -17,7 +17,7 @@ android {
         applicationId = "com.caspion.tomato"
         minSdk = 33
         targetSdk = 37
-        versionCode = 104
+        versionCode = 105
         versionName = "1.2-canary 1"
     }
 

@@ -160,4 +160,5 @@
     <string name="update_channel">Update channel</string>
     <string name="channel_release">Release</string>
     <string name="channel_canary">Canary</string>
+    <string name="bin_update_available">New version: %1$s</string>
 </resources>
