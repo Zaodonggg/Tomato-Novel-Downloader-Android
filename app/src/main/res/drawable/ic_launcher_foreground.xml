@@ -4,16 +4,48 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 蕃茄本體 -->
+
+    <!-- 果身 -->
     <path
-        android:fillColor="#E5453C"
-        android:pathData="M54,34 C67,34 78,44 78,58 C78,71 68,80 54,80 C40,80 30,71 30,58 C30,44 41,34 54,34 Z" />
-    <!-- 葉子 -->
+        android:fillColor="#FFF4511E"
+        android:strokeColor="#FF2B1B18"
+        android:strokeWidth="2.6"
+        android:pathData="M54,47 C68,47 78,55 78,65 C78,75 68,83 54,83 C40,83 30,75 30,65 C30,55 40,47 54,47 Z" />
+
+    <!-- 高光 -->
     <path
-        android:fillColor="#3E9C4A"
-        android:pathData="M54,36 L47,26 L55,29 L58,22 L61,30 L71,27 L63,37 Z" />
+        android:fillColor="#FFFFB74D"
+        android:pathData="M41,54 C37.4,57 36.3,62.3 37.6,67.5 C36.5,61.2 38,56 42.8,53.1 Z" />
+    <path
+        android:fillColor="#FFFFCC80"
+        android:pathData="M66,59 m-4.2,0 a4.2,3.1 0 1,0 8.4,0 a4.2,3.1 0 1,0 -8.4,0 Z" />
+
     <!-- 梗 -->
     <path
-        android:fillColor="#2F7A39"
-        android:pathData="M52,24 h4 v10 h-4 Z" />
+        android:fillColor="#FF4CAF50"
+        android:strokeColor="#FF2B1B18"
+        android:strokeWidth="2"
+        android:pathData="M52,30 L56,30 L56,44 L52,44 Z" />
+
+    <!-- 五片花萼 -->
+    <group android:pivotX="54" android:pivotY="47" android:rotation="-90">
+        <path android:fillColor="#FF4CAF50" android:strokeColor="#FF2B1B18" android:strokeWidth="2"
+            android:pathData="M66,47 m-11,0 a11,4.2 0 1,0 22,0 a11,4.2 0 1,0 -22,0 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="47" android:rotation="-18">
+        <path android:fillColor="#FF4CAF50" android:strokeColor="#FF2B1B18" android:strokeWidth="2"
+            android:pathData="M66,47 m-11,0 a11,4.2 0 1,0 22,0 a11,4.2 0 1,0 -22,0 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="47" android:rotation="54">
+        <path android:fillColor="#FF4CAF50" android:strokeColor="#FF2B1B18" android:strokeWidth="2"
+            android:pathData="M66,47 m-11,0 a11,4.2 0 1,0 22,0 a11,4.2 0 1,0 -22,0 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="47" android:rotation="126">
+        <path android:fillColor="#FF4CAF50" android:strokeColor="#FF2B1B18" android:strokeWidth="2"
+            android:pathData="M66,47 m-11,0 a11,4.2 0 1,0 22,0 a11,4.2 0 1,0 -22,0 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="47" android:rotation="198">
+        <path android:fillColor="#FF4CAF50" android:strokeColor="#FF2B1B18" android:strokeWidth="2"
+            android:pathData="M66,47 m-11,0 a11,4.2 0 1,0 22,0 a11,4.2 0 1,0 -22,0 Z" />
+    </group>
 </vector>

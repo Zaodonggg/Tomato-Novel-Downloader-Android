@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
 }
 
 android {
@@ -14,10 +15,10 @@ android {
 
     defaultConfig {
         applicationId = "com.caspion.tomato"
-        minSdk = 26
+        minSdk = 33
         targetSdk = 37
-        versionCode = 31
-        versionName = "canary v1.30"
+        versionCode = 100
+        versionName = "1.0"
     }
 
     signingConfigs {
@@ -32,14 +33,19 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = signingConfigs.getByName("release")
         }
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -65,4 +71,10 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc04")
     implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:0.9.5-rc04")
     implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5-rc04")
+    implementation("top.yukonga.miuix.kmp:miuix-blur:0.9.5-rc04")
+    implementation("top.yukonga.miuix.kmp:miuix-glass:0.9.5-rc04")
+    implementation("top.yukonga.miuix.kmp:miuix-nav:0.9.5-rc04")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    implementation("io.github.kyant0:backdrop:2.0.2")
+    implementation("io.github.kyant0:shapes:1.2.1")
 }

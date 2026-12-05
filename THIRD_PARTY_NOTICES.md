@@ -34,3 +34,11 @@
 
 - Apache License 2.0：https://www.apache.org/licenses/LICENSE-2.0
 - MIT License：https://opensource.org/licenses/MIT
+
+## Backdrop / AndroidLiquidGlass
+
+Liquid glass bottom bar ported from Kyant0/AndroidLiquidGlass (Apache License 2.0).
+Source: https://github.com/Kyant0/AndroidLiquidGlass
+Files: `com/caspion/tomato/liquid/*` (LiquidBottomTabs, LiquidBottomTab, DampedDragAnimation,
+InteractiveHighlight, DragGestureInspector, Coroutines).
+Artifacts: io.github.kyant0:backdrop:2.0.2, io.github.kyant0:shapes:1.2.1

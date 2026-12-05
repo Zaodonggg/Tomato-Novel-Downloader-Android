@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tomato Downloader</string>
-    <string name="header_subtitle">Tomato Novel Downloader</string>
 
     <string name="section_status">Status</string>
     <string name="section_connection">Connection</string>
     <string name="section_actions">Actions</string>
     <string name="section_error">Error</string>
     <string name="section_language">Language</string>
-    <string name="section_download">Download</string>
 
     <string name="status_missing">Not installed</string>
     <string name="status_ready">Ready to start</string>
@@ -32,13 +30,12 @@
     <string name="row_password">Web password</string>
     <string name="password_set">Set</string>
     <string name="password_unset">Not set</string>
-    <string name="row_data_dir">Novel folder</string>
-    <string name="data_dir_default">App folder</string>
+    <string name="row_data_dir">Save path</string>
 
     <string name="btn_start">Start</string>
     <string name="btn_open">Open page</string>
     <string name="btn_stop">Stop</string>
-    <string name="btn_update_backend">Update programme</string>
+    <string name="btn_update_backend">Update Programme</string>
     <string name="btn_retry">Try again</string>
     <string name="btn_cancel">Cancel</string>
     <string name="btn_save">Save</string>
@@ -68,14 +65,10 @@
     <string name="error_port_in_use">Port %1$d is already in use</string>
 
     <string name="lang_row">Language</string>
-    <string name="lang_dialog_title">Language</string>
     <string name="lang_system">Follow system</string>
     <string name="lang_zh_cn">简体中文</string>
     <string name="lang_zh_tw">繁體中文</string>
     <string name="lang_en">English</string>
-
-    <string name="theme_light_desc">Switch to dark mode</string>
-    <string name="theme_dark_desc">Switch to light mode</string>
 
     <string name="footer_text">Novels and settings are saved in the folder shown above. The programme stays in the app\'s private files and is downloaded from GitHub Releases when missing.</string>
 
@@ -84,12 +77,8 @@
     <string name="web_stop_service">Stop service</string>
 
     <string name="dl_format">Output format</string>
-    <string name="dl_entry">Search &amp; download</string>
-    <string name="dl_entry_summary">Search by title or paste a link — no web page needed</string>
-    <string name="dl_title">Books</string>
     <string name="dl_search_hint">Title, author or ID</string>
     <string name="dl_search_btn">Search</string>
-    <string name="dl_hint">Type a title or ID, then search</string>
     <string name="dl_no_results">No matching books</string>
     <string name="dl_cancel">Cancel</string>
     <string name="dl_download">Download</string>
@@ -98,7 +87,6 @@
     <string name="dl_finished">Completed</string>
     <string name="dl_ongoing">Ongoing</string>
     <string name="dl_results">Results</string>
-    <string name="dl_title_with_chapters">%1$s (%2$d chapters)</string>
     <string name="job_queued">Queued</string>
     <string name="job_running">Downloading</string>
     <string name="job_done">Done</string>
@@ -110,4 +98,59 @@
     <string name="refresh_refreshing">Refreshing…</string>
     <string name="refresh_done">Done</string>
     <string name="dl_searching">Searching…</string>
+    <string name="theme_mode">Colour mode</string>
+    <string name="save_path_pick">Choose with file manager</string>
+    <string name="save_path_custom">Custom path</string>
+    <string name="theme_predictive">Predictive back</string>
+    <string name="theme_predictive_summary">Preview the previous page while swiping back</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_downloader">Downloader</string>
+    <string name="tab_about">Settings</string>
+    <string name="section_theme">Theme</string>
+    <string name="theme_bar_style">Bar style</string>
+    <string name="bar_default">Default</string>
+    <string name="bar_os3">OS3</string>
+    <string name="bar_os4">OS4</string>
+    <string name="bar_liquid">Liquid glass</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_entry_summary">Colour mode, bar style and materials</string>
+    <string name="theme_follow_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_note">Materials only show over content that scrolls behind the bar. Liquid glass also uses the backdrop blur.</string>
+    <string name="section_update">Updates</string>
+    <string name="about_check_update">Get updates</string>
+    <string name="about_check_update_summary">Check for a new version</string>
+    <string name="about_direct_update">Direct update</string>
+    <string name="about_direct_update_summary">Download and install from GitHub</string>
+    <string name="about_checking">Checking…</string>
+    <string name="about_up_to_date">You\'re up to date</string>
+    <string name="about_update_available">Available: %1$s</string>
+    <string name="about_no_release">No releases yet</string>
+    <string name="about_check_failed">Couldn\'t check for updates</string>
+    <string name="about_downloading">Downloading… %1$d%%</string>
+    <string name="about_install_started">Installer opened</string>
+    <string name="about_install_failed">Couldn\'t start the installer — allow installing unknown apps</string>
+    <string name="section_project">Project</string>
+    <string name="about_project">Repository</string>
+    <string name="notif_channel">Novel download</string>
+    <string name="notif_default_title">Downloading novel…</string>
+    <string name="notif_progress_text">%1$d / %2$d chapters</string>
+    <string name="notif_done">Finished</string>
+    <string name="notif_failed">Download failed</string>
+    <string name="notif_cancel">Cancel download</string>
+    <string name="about_coolapk">Coolapk</string>
+    <string name="section_author">Author</string>
+    <string name="dl_page_title">Built-in Downloader</string>
+    <string name="section_debug">Debug</string>
+    <string name="log_level_title">Log level</string>
+    <string name="log_level_normal">Normal</string>
+    <string name="log_level_debug">Verbose</string>
+    <string name="log_view">View logs</string>
+    <string name="log_export">Export all logs</string>
+    <string name="log_dialog_title">Logs</string>
+    <string name="log_empty">No logs yet</string>
+    <string name="log_all">All</string>
+    <string name="notif_update_title">Updating programme</string>
 </resources>

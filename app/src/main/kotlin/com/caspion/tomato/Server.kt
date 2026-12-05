@@ -28,6 +28,7 @@ object Server {
 
     /** 成功回傳 null，失敗回傳可直接顯示的訊息 */
     fun start(ctx: Context, port: Int, password: String, savePath: File): String? {
+        Logger.i("server start")
         stop()
 
         val bin = Downloader.binary(ctx)
@@ -97,6 +98,7 @@ object Server {
     }
 
     fun stop() {
+        Logger.i("server stop")
         val p = process ?: return
         process = null
         currentPort = 0

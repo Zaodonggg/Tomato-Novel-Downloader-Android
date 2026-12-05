@@ -1,5 +1,7 @@
 # 番茄下載器（Tomato Launcher）
 
+> 目前版本：**1.0 (2026-12-05)**
+
 一個給 [Tomato-Novel-Downloader](https://github.com/zhongbai2333/Tomato-Novel-Downloader) 用的 Android 啟動器：
 不用 Termux、不用 MT 管理器，安裝後直接開 App，就會在本機起服務、用系統 WebView 開網頁介面。
 
@@ -10,14 +12,20 @@
 
 ## 功能
 
-- 首次啟動自動從 GitHub Releases 下載 `TomatoNovelDownloader-Android_arm64`（可在 App 內「更新主程式」手動更新）
+- 首次啟動自動從 GitHub Releases 下載 `TomatoNovelDownloader-Android_arm64`，也可在 App 內「更新主程式」手動更新
 - 在 App 內用**系統 WebView** 開啟 `http://127.0.0.1:<port>/`
 - 端口可自訂，含完整校驗（純數字、1024–65535、不能 0 開頭、啟動前實測能否 bind）
 - 網頁密碼（對應上游 `TOMATO_WEB_PASSWORD`）
-- 小說存放位置可自訂（含可寫性檢查與「所有檔案存取」授權入口）
-- 深／淺色主題（預設跟隨系統，右上角太陽／月亮切換）
+- 保存路徑可自訂：系統檔案管理器（SAF）選擇，或手動輸入路徑（含可寫性檢查）
+- **內建下載器**：貼書號／連結或直接搜尋，支援 TXT／EPUB，顯示章節進度、可取消
+- **實況通知**：下載與更新主程式時顯示原生進度通知（Android 16+ 使用 Live Updates，可上島），
+  下載任務可直接在通知列取消
+- **底部導航**：主頁／內建下載器／設定；底欄樣式可選 預設／OS3／OS4／液態玻璃
+- 主題：跟隨系統／淺色／深色；支援**預測性返回手勢**（前頁預覽）
 - 語言：跟隨系統／简体中文／繁體中文／English（非中文系統一律英文）
+- **日誌**：兩級輸出（一般／詳細）、保留 24 小時、可在 App 內查看與匯出
 - 程式本體放在 App 私有目錄，透過 `/system/bin/linker64` 載入，繞過 Android 對 App 資料目錄的 exec 限制
+- Release 版啟用 R8 混淆與資源縮減，APK 約 3.5 MB
 
 ## 運作方式
 
@@ -79,9 +87,21 @@ Android SDK 可用 `https://mirrors.cloud.tencent.com/AndroidSDK/` 下載。
 
 ## 授權
 
-本專案程式碼以 [MIT](LICENSE) 授權。
+本專案以 [GPL-3.0](LICENSE) 授權（GPL-3.0-or-later）。
 
 第三方元件與上游專案的授權聲明見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## AI 生成聲明
+
+**本專案為純 AI 構建（AI-generated）**：全部程式碼、資源與文件均由 AI 助手（DeepSeek Harness）依使用者需求生成，
+人類僅負責提出需求、測試與決定方向，未逐行人工撰寫或完整審閱。
+
+因此：
+
+- 程式碼可能包含 AI 產生的錯誤、冗餘或非最佳實作
+- 未經完整的安全性、穩定性與相容性驗證
+- 使用前請自行評估風險；作者與 AI 均不對任何損失負責
+- 歡迎回報問題或提交 PR 改進
 
 ## 免責
 

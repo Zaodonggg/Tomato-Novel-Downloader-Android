@@ -1,21 +1,59 @@
 package com.caspion.tomato
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.Settings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.RectangleShape
+import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.derivedStateOf
+import top.yukonga.miuix.kmp.nav.core.NavController
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,46 +65,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import java.io.File
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.PI
-import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,6 +99,8 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -83,15 +109,25 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import com.caspion.tomato.liquid.LiquidBottomTabs
+import com.caspion.tomato.liquid.LiquidBottomTab
 
 class MainActivity : ComponentActivity() {
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
@@ -99,7 +135,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // 每次開 App：後端沒在跑就清掉上次留下的快取（封面、目錄快取、工作目錄）
+        Logger.init(this)
+        Logger.i("app started, version ${AppInfo.version(this)}")
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching { notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+        }
+        // 每次開 App：後端沒在跑就清掉上次留下的快取
         if (!Server.isAlive) {
             val appContext = applicationContext
             Thread { CacheCleaner.cleanAll(appContext) }.start()
@@ -124,13 +168,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
             MiuixTheme(controller = controller) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MiuixTheme.colorScheme.surface),
+                ) {
                 TomatoApp(
                     isDark = dark,
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        themeMode = mode
+                        Prefs.setThemeMode(this@MainActivity, mode)
+                    },
                     onToggleDark = {
                         themeMode = if (dark) Prefs.THEME_LIGHT else Prefs.THEME_DARK
-                        Prefs.setThemeMode(this, themeMode)
+                        Prefs.setThemeMode(this@MainActivity, themeMode)
                     },
                 )
+                }
             }
         }
     }
@@ -171,12 +226,31 @@ private fun statusLabel(status: Status): String = when (status) {
     Status.Ready -> stringResource(R.string.status_ready)
 }
 
+private enum class Tab { Home, Downloader, About }
+
+@kotlinx.serialization.Serializable
+private sealed interface Route : NavKey {
+    @kotlinx.serialization.Serializable
+    data object Root : Route
+
+    @kotlinx.serialization.Serializable
+    data object Theme : Route
+
+    @kotlinx.serialization.Serializable
+    data object Log : Route
+}
+
 @Composable
-private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
+private fun TomatoApp(
+    isDark: Boolean,
+    themeMode: Int,
+    onThemeModeChange: (Int) -> Unit,
+    onToggleDark: () -> Unit,
+) {
     val ctx = LocalContext.current
-    val activity = ctx as? Activity
     val scope = rememberCoroutineScope()
 
+    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var portText by remember { mutableStateOf(Prefs.port(ctx).toString()) }
     var password by remember { mutableStateOf(Prefs.password(ctx)) }
     var dataDirPath by remember { mutableStateOf(Downloader.dataDir(ctx).absolutePath) }
@@ -196,8 +270,27 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
     var hasBinary by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf(Server.isAlive) }
     var showWeb by remember { mutableStateOf(false) }
-    var showDownload by remember { mutableStateOf(false) }
     var webUrl by remember { mutableStateOf("") }
+    var barStyle by rememberSaveable { mutableStateOf(Prefs.barStyle(ctx).coerceAtMost(3)) }
+    var predictiveBack by rememberSaveable { mutableStateOf(Prefs.predictiveBack(ctx)) }
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            val path = treeUriToPath(ctx, uri)
+            if (path != null && Downloader.ensureWritable(File(path))) {
+                dataDirPath = path
+                Prefs.setDataDirPath(ctx, path)
+                if (Server.isAlive) {
+                    Server.stop()
+                    running = false
+                }
+                errorText = null
+            } else {
+                errorText = ctx.getString(R.string.dialog_data_error_write)
+            }
+        }
+    }
     var showPortDialog by remember { mutableStateOf(false) }
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showDataDirDialog by remember { mutableStateOf(false) }
@@ -216,7 +309,6 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
         return hasBinary
     }
 
-    /** 不在跑的時候應該顯示的狀態：有本體＝待啟動，沒有＝未安裝 */
     fun restingStatus(): Status = if (hasBinary) Status.Ready else Status.Missing
 
     fun downloadBinary(force: Boolean) {
@@ -226,6 +318,8 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
             errorText = null
             progress = null
             status = Status.Downloading
+            val updateTitle = ctx.getString(R.string.notif_update_title)
+            ProgressNotificationService.start(ctx, updateTitle)
             try {
                 withContext(Dispatchers.IO) {
                     Downloader.ensure(ctx, force) { done, total ->
@@ -234,6 +328,8 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                         } else {
                             null
                         }
+                        val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                        ProgressNotificationService.update(ctx, pct, updateTitle)
                     }
                 }
                 refreshInfo()
@@ -270,6 +366,7 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                 errorText = t.message ?: t.toString()
                 status = Status.DownloadFailed
             } finally {
+                ProgressNotificationService.stop(ctx)
                 progress = null
                 busy = false
             }
@@ -294,6 +391,8 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
             progress = null
             try {
                 status = if (hasBinary) Status.Preparing else Status.Downloading
+                val startTitle = ctx.getString(R.string.notif_update_title)
+                if (!hasBinary) ProgressNotificationService.start(ctx, startTitle)
                 withContext(Dispatchers.IO) {
                     Downloader.ensure(ctx, false) { done, total ->
                         progress = if (total > 0) {
@@ -301,6 +400,8 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
                         } else {
                             null
                         }
+                        val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                        ProgressNotificationService.update(ctx, pct, startTitle)
                     }
                 }
                 progress = null
@@ -364,23 +465,6 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
         }
     }
 
-    if (showDownload) {
-        BackHandler { showDownload = false }
-        DownloadScreen(
-            onBack = {
-                showDownload = false
-                running = Server.isAlive
-                refreshInfo()
-                status = if (Server.isAlive) {
-                    Status.Running(Server.currentPort)
-                } else {
-                    restingStatus()
-                }
-            },
-        )
-        return
-    }
-
     if (showWeb) {
         BackHandler { showWeb = false }
         WebScreen(
@@ -394,289 +478,460 @@ private fun TomatoApp(isDark: Boolean, onToggleDark: () -> Unit) {
         return
     }
 
-    Scaffold { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
+    val pagerState = rememberPagerState(initialPage = tab.ordinal) { Tab.entries.size }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page -> tab = Tab.entries[page] }
+    }
+
+    // 用 Miuix 官方導航（miuix-nav）：預測返回、前一頁預覽、轉場都由它處理
+    val backStack = rememberNavBackStack<Route>(Route.Root)
+    val navController = remember(backStack) { NavController(backStack) }
+    val onTheme by remember {
+        derivedStateOf { navController.backStack.lastOrNull() is Route.Theme }
+    }
+    val onSubPage by remember {
+        derivedStateOf { navController.backStack.lastOrNull() !is Route.Root }
+    }
+    // 一律用 Miuix 預設的水平轉場（從右進、向右退）；只有「無動畫」才換掉
+    // 文檔建議：目標已在堆疊中就不要重複 push，避免 duplicate contentKey
+    fun pushOnce(route: Route) {
+        if (navController.backStack.none { it == route }) navController.push(route)
+    }
+    val navTransition = if (!predictiveBack) {
+        NavTransitions.None
+    } else {
+        NavTransitions.MiuixDefault
+    }
+
+    val backdrop = rememberLayerBackdrop()
+    val liquidBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+
+    Scaffold(
+        bottomBar = {
+            val barSlide = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(onSubPage) {
+                barSlide.animateTo(
+                    targetValue = if (onSubPage) 1f else 0f,
+                    animationSpec = androidx.compose.animation.core.tween(260),
+                )
+            }
+            androidx.compose.foundation.layout.Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(bottom = 36.dp),
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        translationY = barSlide.value * size.height
+                        alpha = 1f - barSlide.value
+                    },
             ) {
-                // 大標題 + 深/淺色切換
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 24.dp, end = 8.dp, top = 16.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MiuixTheme.textStyles.title1,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.header_subtitle),
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = hintColor,
-                            )
-                        }
-                        ThemeToggle(
-                            dark = isDark,
-                            description = stringResource(
-                                if (isDark) R.string.theme_dark_desc else R.string.theme_light_desc,
-                            ),
-                            onClick = onToggleDark,
-                        )
-                    }
-                }
-
-                item { SmallTitle(stringResource(R.string.section_status)) }
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    ) {
-                        Text(statusLabel(status), style = MiuixTheme.textStyles.headline2)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = binaryLine,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = hintColor,
-                        )
-                        if (busy || progress != null) {
-                            Spacer(Modifier.height(12.dp))
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth(),
-                                progress = progress,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = progress?.let {
-                                    stringResource(R.string.progress_percent, (it * 100).toInt())
-                                } ?: stringResource(R.string.progress_working),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = hintColor,
-                            )
-                        }
-                    }
-                }
-
-                item { SmallTitle(stringResource(R.string.section_connection)) }
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        insideMargin = PaddingValues(0.dp),
-                    ) {
-                        BasicComponent(
-                            title = stringResource(R.string.row_port),
-                            summary = stringResource(R.string.row_port_value, portText),
-                            onClick = { showPortDialog = true },
-                            endActions = { Chevron() },
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.row_password),
-                            summary = if (password.isEmpty()) {
-                                stringResource(R.string.password_unset)
-                            } else {
-                                stringResource(R.string.password_set)
-                            },
-                            onClick = { showPasswordDialog = true },
-                            endActions = { Chevron() },
-                        )
-                        BasicComponent(
-                            title = stringResource(R.string.row_data_dir),
-                            summary = dataDirPath,
-                            onClick = { showDataDirDialog = true },
-                            endActions = { Chevron() },
-                        )
-                    }
-                }
-
-                item { SmallTitle(stringResource(R.string.section_actions)) }
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    ) {
-                        Button(
+            run {
+            val icons = listOf(
+                MiuixIcons.Symbol.HomeScreen.toImageVector(),
+                MiuixIcons.Symbol.Download.toImageVector(),
+                MiuixIcons.Symbol.Settings.toImageVector(),
+            )
+            val labels = listOf(
+                stringResource(R.string.tab_home),
+                stringResource(R.string.tab_downloader),
+                stringResource(R.string.tab_about),
+            )
+            when (barStyle) {
+                // 0 預設：Miuix 標準底欄
+                0 -> NavigationBar {
+                    Tab.entries.forEachIndexed { index, item ->
+                        NavigationBarItem(
+                            selected = tab == item,
                             onClick = {
-                                if (running) openWeb() else launchServer()
+                                tab = item
+                                scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                             },
-                            enabled = !busy && portIssue == null,
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (running) {
-                                    stringResource(R.string.btn_open)
-                                } else {
-                                    stringResource(R.string.btn_start)
-                                },
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Button(
-                            onClick = { stopServer() },
-                            enabled = running && !busy,
-                            colors = ButtonDefaults.buttonColors(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.btn_stop))
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Button(
-                            onClick = { downloadBinary(hasBinary) },
-                            enabled = !busy,
-                            colors = ButtonDefaults.buttonColors(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.btn_update_backend))
-                        }
-                    }
-                }
-
-                // 獨立入口：搜尋下載
-                item { SmallTitle(stringResource(R.string.section_download)) }
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        insideMargin = PaddingValues(0.dp),
-                    ) {
-                        ArrowPreference(
-                            title = stringResource(R.string.dl_entry),
-                            summary = stringResource(R.string.dl_entry_summary),
-                            onClick = { showDownload = true },
+                            icon = icons[index],
+                            label = labels[index],
                         )
                     }
                 }
-
-                val currentError = errorText
-                if (currentError != null) {
-                    item { SmallTitle(stringResource(R.string.section_error)) }
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                        ) {
-                            Text(
-                                text = currentError,
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.error,
-                                fontFamily = FontFamily.Monospace,
+                // 1 OS3：半透明 + 背景模糊
+                1 -> NavigationBar(
+                    color = Color.Transparent,
+                    modifier = Modifier.textureBlur(backdrop, RectangleShape),
+                ) {
+                    Tab.entries.forEachIndexed { index, item ->
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = {
+                                tab = item
+                                scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                            },
+                            icon = icons[index],
+                            label = labels[index],
+                        )
+                    }
+                }
+                // 3 液態玻璃：Kyant Backdrop（AndroidLiquidGlass, GPL-3.0 相容授權）
+                3 -> LiquidBottomTabs(
+                    selectedTabIndex = { tab.ordinal },
+                    onTabSelected = { index ->
+                        tab = Tab.entries[index]
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    },
+                    backdrop = liquidBackdrop,
+                    tabsCount = Tab.entries.size,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 24.dp),
+                ) {
+                    Tab.entries.forEachIndexed { index, item ->
+                        LiquidBottomTab(onClick = {
+                            tab = item
+                            scope.launch { pagerState.animateScrollToPage(index) }
+                        }) {
+                            val contentColor = if (isDark) Color.White else Color.Black
+                            top.yukonga.miuix.kmp.basic.Icon(
+                                imageVector = icons[index],
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(28.dp),
                             )
-                            Spacer(Modifier.height(8.dp))
-                            TextButton(
-                                text = stringResource(R.string.btn_retry),
-                                onClick = { launchServer() },
-                                enabled = !busy,
+                            Text(
+                                text = labels[index],
+                                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                                color = contentColor,
                             )
                         }
                     }
                 }
 
-                item { SmallTitle(stringResource(R.string.section_language)) }
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        insideMargin = PaddingValues(0.dp),
+                // 2 OS4：Miuix 玻璃底欄
+                else -> GlassNavigationBar(
+                    modifier = Modifier.padding(horizontal = 48.dp),
+                    items = icons.indices.map { index ->
+                        GlassNavigationItem(icon = icons[index], label = labels[index])
+                    },
+                    selectedIndex = tab.ordinal,
+                    onSelect = { index ->
+                        tab = Tab.entries[index]
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    },
+                    backdrop = backdrop,
+                )
+            }
+            }
+            }
+        },
+    ) { padding ->
+        val glassBar = barStyle != 0
+        val topInset = padding.calculateTopPadding()
+        val bottomInset = padding.calculateBottomPadding()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    when {
+                        barStyle == 3 -> Modifier
+                            .kyantLayerBackdrop(liquidBackdrop)
+                            .background(MiuixTheme.colorScheme.surface)
+                        glassBar -> Modifier.layerBackdrop(backdrop)
+                        else -> Modifier
+                    },
+                ),
+        ) {
+            val pageContent: @Composable (Int) -> Unit = { page ->
+                when (page) {
+                    1 -> DownloaderTab(topPadding = topInset, bottomPadding = if (glassBar) 132.dp else bottomInset)
+
+                    2 -> AboutScreen(
+                        onOpenTheme = { pushOnce(Route.Theme) },
+                        onOpenLogs = { pushOnce(Route.Log) },
+                        topPadding = topInset,
+                        bottomPadding = if (glassBar) 132.dp else bottomInset,
+                    )
+
+                    else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = topInset, bottom = if (glassBar) 132.dp else bottomInset + 24.dp),
                     ) {
-                        OverlayDropdownPreference(
-                            items = listOf(
-                                stringResource(R.string.lang_system),
-                                stringResource(R.string.lang_zh_cn),
-                                stringResource(R.string.lang_zh_tw),
-                                stringResource(R.string.lang_en),
-                            ),
-                            selectedIndex = when (Prefs.lang(ctx)) {
-                                "zh-CN" -> 1
-                                "zh-TW" -> 2
-                                "en" -> 3
-                                else -> 0
-                            },
-                            title = stringResource(R.string.lang_row),
-                            onSelectedIndexChange = { index ->
-                                val tag = when (index) {
-                                    1 -> "zh-CN"
-                                    2 -> "zh-TW"
-                                    3 -> "en"
-                                    else -> ""
+                        // 大標題 + 深/淺色切換
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 24.dp, end = 8.dp, top = 28.dp, bottom = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.app_name),
+                                        style = MiuixTheme.textStyles.title1,
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 }
-                                Prefs.setLang(ctx, tag)
-                                activity?.recreate()
-                            },
-                        )
-                    }
-                }
+                            }
+                        }
 
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 20.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.footer_text),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = hintColor,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = appVersion(ctx),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = hintColor,
-                        )
+                        item { SmallTitle(stringResource(R.string.section_status)) }
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp),
+                                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                            ) {
+                                Text(statusLabel(status), style = MiuixTheme.textStyles.headline2)
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = binaryLine,
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = hintColor,
+                                )
+                                if (busy || progress != null) {
+                                    Spacer(Modifier.height(12.dp))
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        progress = progress,
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = progress?.let {
+                                            stringResource(R.string.progress_percent, (it * 100).toInt())
+                                        } ?: stringResource(R.string.progress_working),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = hintColor,
+                                    )
+                                }
+                            }
+                        }
+
+                        item { SmallTitle(stringResource(R.string.section_connection)) }
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp),
+                                insideMargin = PaddingValues(0.dp),
+                            ) {
+                                BasicComponent(
+                                    title = stringResource(R.string.row_port),
+                                    summary = stringResource(R.string.row_port_value, portText),
+                                    onClick = { showPortDialog = true },
+                                    endActions = { Chevron() },
+                                )
+                                BasicComponent(
+                                    title = stringResource(R.string.row_password),
+                                    summary = if (password.isEmpty()) {
+                                        stringResource(R.string.password_unset)
+                                    } else {
+                                        stringResource(R.string.password_set)
+                                    },
+                                    onClick = { showPasswordDialog = true },
+                                    endActions = { Chevron() },
+                                )
+                                OverlayDropdownPreference(
+                                    items = listOf(
+                                        stringResource(R.string.save_path_pick),
+                                        stringResource(R.string.save_path_custom),
+                                    ),
+                                    selectedIndex = -1,
+                                    showValue = false,
+                                    title = stringResource(R.string.row_data_dir),
+                                    summary = dataDirPath,
+                                    onSelectedIndexChange = { index ->
+                                        if (index == 0) {
+                                            folderPicker.launch(null)
+                                        } else {
+                                            showDataDirDialog = true
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
+                        item { SmallTitle(stringResource(R.string.section_actions)) }
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp),
+                                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                            ) {
+                                Button(
+                                    onClick = { if (running) openWeb() else launchServer() },
+                                    enabled = !busy && portIssue == null,
+                                    colors = ButtonDefaults.buttonColorsPrimary(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        if (running) {
+                                            stringResource(R.string.btn_open)
+                                        } else {
+                                            stringResource(R.string.btn_start)
+                                        },
+                                    )
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick = { stopServer() },
+                                    enabled = running && !busy,
+                                    colors = ButtonDefaults.buttonColors(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.btn_stop))
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick = { downloadBinary(hasBinary) },
+                                    enabled = !busy,
+                                    colors = ButtonDefaults.buttonColors(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.btn_update_backend))
+                                }
+                            }
+                        }
+
+                        val currentError = errorText
+                        if (currentError != null) {
+                            item { SmallTitle(stringResource(R.string.section_error)) }
+                            item {
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                ) {
+                                    Text(
+                                        text = currentError,
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.error,
+                                        fontFamily = FontFamily.Monospace,
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    TextButton(
+                                        text = stringResource(R.string.btn_retry),
+                                        onClick = { launchServer() },
+                                        enabled = !busy,
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.footer_text),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = hintColor,
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = AppInfo.version(ctx),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = hintColor,
+                                )
+                            }
+                        }
                     }
+
+                    PortDialog(
+                        show = showPortDialog,
+                        initial = portText,
+                        onDismiss = { showPortDialog = false },
+                        onSave = { value ->
+                            portText = value.toString()
+                            Prefs.setPort(ctx, value)
+                            showPortDialog = false
+                        },
+                    )
+
+                    PasswordDialog(
+                        show = showPasswordDialog,
+                        initial = password,
+                        onDismiss = { showPasswordDialog = false },
+                        onSave = { value ->
+                            password = value
+                            Prefs.setPassword(ctx, value)
+                            showPasswordDialog = false
+                        },
+                    )
+
+                    DataDirDialog(
+                        show = showDataDirDialog,
+                        initial = dataDirPath,
+                        onDismiss = { showDataDirDialog = false },
+                        onSave = { path ->
+                            dataDirPath = path
+                            Prefs.setDataDirPath(ctx, path)
+                            showDataDirDialog = false
+                            if (running) stopServer()
+                        },
+                    )
+                }
                 }
             }
 
-            PortDialog(
-                show = showPortDialog,
-                initial = portText,
-                onDismiss = { showPortDialog = false },
-                onSave = { value ->
-                    portText = value.toString()
-                    Prefs.setPort(ctx, value)
-                    showPortDialog = false
+            NavDisplay(
+                navController = navController,
+                modifier = Modifier.fillMaxSize(),
+                onBack = {
+                    if (!navController.pop()) {
+                        scope.launch { pagerState.animateScrollToPage(0) }
+                    }
                 },
-            )
-
-            PasswordDialog(
-                show = showPasswordDialog,
-                initial = password,
-                onDismiss = { showPasswordDialog = false },
-                onSave = { value ->
-                    password = value
-                    Prefs.setPassword(ctx, value)
-                    showPasswordDialog = false
-                },
-            )
-
-            DataDirDialog(
-                show = showDataDirDialog,
-                initial = dataDirPath,
-                onDismiss = { showDataDirDialog = false },
-                onSave = { path ->
-                    dataDirPath = path
-                    Prefs.setDataDirPath(ctx, path)
-                    showDataDirDialog = false
-                    if (running) stopServer()
-                },
-            )
+                transition = navTransition,
+            ) {
+                entry<Route.Root> {
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            pageContent(page)
+                        }
+                        // 內容在進入底欄取樣區前先淡出，避免文字被模糊成一坨灰
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(if (glassBar) 96.dp else 0.dp)
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(
+                                            MiuixTheme.colorScheme.surface.copy(alpha = 0f),
+                                            MiuixTheme.colorScheme.surface,
+                                        ),
+                                    ),
+                                ),
+                        )
+                    }
+                }
+                entry<Route.Log> {
+                    LogScreen(
+                        topPadding = padding.calculateTopPadding(),
+                        onBack = { navController.pop() },
+                    )
+                }
+                entry<Route.Theme> {
+                    ThemeScreen(
+                        topPadding = padding.calculateTopPadding(),
+                        themeMode = themeMode,
+                        onThemeModeChange = onThemeModeChange,
+                        barStyle = barStyle,
+                        onBarStyleChange = {
+                            barStyle = it
+                            Prefs.setBarStyle(ctx, it.coerceAtMost(3))
+                        },
+                        predictiveBack = predictiveBack,
+                        onPredictiveBackChange = {
+                            predictiveBack = it
+                            Prefs.setPredictiveBack(ctx, it)
+                        },
+                        onBack = { navController.pop() },
+                    )
+                }
+            }
         }
     }
 }
@@ -690,81 +945,6 @@ private fun Chevron() {
         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         modifier = Modifier.size(16.dp),
     )
-}
-
-/** 深/淺色切換：淺色畫太陽、深色畫月亮（簡筆線稿） */
-@Composable
-private fun ThemeToggle(dark: Boolean, description: String, onClick: () -> Unit) {
-    val color = MiuixTheme.colorScheme.onBackground
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.size(24.dp)) {
-            val dp = size.minDimension / 24f
-            val c = center
-            val radius = 4.4f * dp
-            val strokeWidth = 1.6f * dp
-            if (!dark) {
-                drawCircle(
-                    color = color,
-                    radius = radius,
-                    center = c,
-                    style = Stroke(width = strokeWidth),
-                )
-                repeat(8) { index ->
-                    val angle = index * PI.toFloat() / 4f
-                    val inner = radius + 2.6f * dp
-                    val outer = radius + 5.4f * dp
-                    val start = Offset(
-                        c.x + cos(angle) * inner,
-                        c.y + sin(angle) * inner,
-                    )
-                    val end = Offset(
-                        c.x + cos(angle) * outer,
-                        c.y + sin(angle) * outer,
-                    )
-                    drawLine(
-                        color = color,
-                        start = start,
-                        end = end,
-                        strokeWidth = strokeWidth,
-                        cap = StrokeCap.Round,
-                    )
-                }
-            } else {
-                val outerCircle = Path().apply {
-                    addOval(
-                        Rect(
-                            c.x - 6.0f * dp,
-                            c.y - 6.0f * dp,
-                            c.x + 6.0f * dp,
-                            c.y + 6.0f * dp,
-                        ),
-                    )
-                }
-                val biteCenterX = c.x + 3.6f * dp
-                val biteCenterY = c.y - 2.6f * dp
-                val biteRadius = 5.5f * dp
-                val bite = Path().apply {
-                    addOval(
-                        Rect(
-                            biteCenterX - biteRadius,
-                            biteCenterY - biteRadius,
-                            biteCenterX + biteRadius,
-                            biteCenterY + biteRadius,
-                        ),
-                    )
-                }
-                val moon = Path().apply { op(outerCircle, bite, PathOperation.Difference) }
-                drawPath(moon, color)
-            }
-        }
-    }
 }
 
 @Composable
@@ -788,14 +968,12 @@ private fun PortDialog(
         title = stringResource(R.string.dialog_port_title),
         summary = stringResource(R.string.dialog_port_summary),
         onDismissRequest = onDismiss,
-        renderInRootScaffold = false,
+        renderInRootScaffold = true,
     ) {
         Column {
             TextField(
                 value = draft,
-                onValueChange = { input ->
-                    draft = input.filter { it in '0'..'9' }.take(5)
-                },
+                onValueChange = { input -> draft = input.filter { it in '0'..'9' }.take(5) },
                 label = stringResource(R.string.dialog_port_label),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -849,7 +1027,7 @@ private fun PasswordDialog(
         title = stringResource(R.string.dialog_password_title),
         summary = stringResource(R.string.dialog_password_summary),
         onDismissRequest = onDismiss,
-        renderInRootScaffold = false,
+        renderInRootScaffold = true,
     ) {
         Column {
             TextField(
@@ -933,7 +1111,7 @@ private fun DataDirDialog(
         title = stringResource(R.string.dialog_data_title),
         summary = stringResource(R.string.dialog_data_summary),
         onDismissRequest = onDismiss,
-        renderInRootScaffold = false,
+        renderInRootScaffold = true,
     ) {
         Column {
             TextField(
@@ -983,9 +1161,7 @@ private fun DataDirDialog(
                     modifier = Modifier.weight(1f),
                 )
                 Button(
-                    onClick = {
-                        if (check()) onSave(draft.trim())
-                    },
+                    onClick = { if (check()) onSave(draft.trim()) },
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(R.string.btn_save))
@@ -1049,21 +1225,24 @@ private fun WebScreen(url: String, onBack: () -> Unit, onStop: () -> Unit) {
                         .height(3.dp),
                     progress = null,
                 )
+                }
             }
         }
     }
-}
+
+
 
 private fun hasAllFilesAccess(): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+        android.os.Environment.isExternalStorageManager()
 
 private fun openAllFilesSettings(ctx: Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
         runCatching {
             ctx.startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:${ctx.packageName}"),
+                android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    android.net.Uri.parse("package:${ctx.packageName}"),
                 ),
             )
         }
@@ -1077,7 +1256,17 @@ private fun fmtSize(bytes: Long): String = when {
     else -> "$bytes B"
 }
 
-private fun appVersion(ctx: Context): String = runCatching {
-    @Suppress("DEPRECATION")
-    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
-}.getOrDefault("")
+/** SAF 選擇的資料夾轉成實際檔案路徑（primary 或 SD 卡） */
+private fun treeUriToPath(ctx: Context, uri: Uri): String? = runCatching {
+    val docId = DocumentsContract.getTreeDocumentId(uri)
+    val parts = docId.split(":", limit = 2)
+    if (parts.size != 2) return null
+    val volume = parts[0]
+    val relative = parts[1]
+    val base = if (volume.equals("primary", ignoreCase = true)) {
+        android.os.Environment.getExternalStorageDirectory().absolutePath
+    } else {
+        "/storage/$volume"
+    }
+    if (relative.isEmpty()) base else "$base/$relative"
+}.getOrNull()

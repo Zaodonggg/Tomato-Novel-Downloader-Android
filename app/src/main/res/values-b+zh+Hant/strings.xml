@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">番茄下載器</string>
-    <string name="header_subtitle">Tomato Novel Downloader</string>
 
     <string name="section_status">狀態</string>
     <string name="section_connection">連線</string>
@@ -32,8 +31,7 @@
     <string name="row_password">網頁密碼</string>
     <string name="password_set">已設定</string>
     <string name="password_unset">未設定</string>
-    <string name="row_data_dir">小說存放位置</string>
-    <string name="data_dir_default">App 專屬目錄</string>
+    <string name="row_data_dir">儲存路徑</string>
 
     <string name="btn_start">啟動</string>
     <string name="btn_open">開啟網頁</string>
@@ -68,13 +66,9 @@
 
     <string name="lang_system">跟隨系統</string>
     <string name="lang_row">語言</string>
-    <string name="lang_dialog_title">語言</string>
     <string name="lang_zh_cn">简体中文</string>
     <string name="lang_zh_tw">繁體中文</string>
     <string name="lang_en">English</string>
-
-    <string name="theme_light_desc">切換到深色模式</string>
-    <string name="theme_dark_desc">切換到淺色模式</string>
 
     <string name="footer_text">小說與設定存放在上面顯示的資料夾裡。主程式放在 App 專屬目錄；如果不存在，啟動時會自動從 GitHub Releases 下載。</string>
 
@@ -83,15 +77,9 @@
     <string name="web_stop_service">關閉服務</string>
     <string name="dl_format">輸出格式</string>
     <string name="dl_results">搜尋結果</string>
-    <string name="dl_title_with_chapters">%1$s（共 %2$d 章）</string>
     <string name="dl_download">下載</string>
-    <string name="section_download">下載</string>
-    <string name="dl_entry_summary">不用開網頁，直接搜尋書名或貼連結</string>
-    <string name="dl_entry">搜尋下載</string>
-    <string name="dl_title">書籍</string>
     <string name="dl_search_hint">書名、作者或 ID</string>
     <string name="dl_search_btn">搜尋</string>
-    <string name="dl_hint">輸入書名或 ID 後搜尋</string>
     <string name="dl_no_results">找不到符合的書</string>
     <string name="dl_cancel">取消</string>
     <string name="dl_chapters">%1$d 章</string>
@@ -109,4 +97,59 @@
     <string name="refresh_refreshing">重新整理中…</string>
     <string name="refresh_done">完成</string>
     <string name="dl_searching">搜尋中…</string>
+    <string name="theme_mode">深淺色模式</string>
+    <string name="save_path_pick">用檔案管理器選擇</string>
+    <string name="save_path_custom">自訂路徑</string>
+    <string name="theme_predictive">預測性返回手勢</string>
+    <string name="theme_predictive_summary">側滑時先預覽上一頁，放手才返回</string>
+    <string name="tab_home">主頁</string>
+    <string name="tab_downloader">下載器</string>
+    <string name="tab_about">設定</string>
+    <string name="section_theme">主題</string>
+    <string name="theme_bar_style">底欄樣式</string>
+    <string name="bar_default">預設</string>
+    <string name="bar_os3">OS3</string>
+    <string name="bar_os4">OS4</string>
+    <string name="bar_liquid">液態玻璃</string>
+    <string name="theme_title">主題</string>
+    <string name="theme_entry_summary">深淺色模式、底欄樣式與材質</string>
+    <string name="theme_follow_system">跟隨系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+    <string name="section_appearance">外觀</string>
+    <string name="theme_note">材質效果要有內容從底欄後方滾過才看得出來；開啟液態玻璃會一併使用背景模糊。</string>
+    <string name="section_update">更新</string>
+    <string name="about_check_update">取得更新</string>
+    <string name="about_check_update_summary">檢查是否有新版本</string>
+    <string name="about_direct_update">直接更新</string>
+    <string name="about_direct_update_summary">從 GitHub 下載並安裝</string>
+    <string name="about_checking">檢查中…</string>
+    <string name="about_up_to_date">已是最新版本</string>
+    <string name="about_update_available">有可用更新：%1$s</string>
+    <string name="about_no_release">還沒有發佈版本</string>
+    <string name="about_check_failed">檢查更新失敗</string>
+    <string name="about_downloading">下載中… %1$d%%</string>
+    <string name="about_install_started">已開啟安裝程式</string>
+    <string name="about_install_failed">無法啟動安裝程式，請允許安裝未知應用</string>
+    <string name="section_project">專案</string>
+    <string name="about_project">專案位址</string>
+    <string name="notif_channel">小說下載</string>
+    <string name="notif_default_title">正在下載小說…</string>
+    <string name="notif_progress_text">%1$d / %2$d 章</string>
+    <string name="notif_done">已完成</string>
+    <string name="notif_failed">下載失敗</string>
+    <string name="notif_cancel">取消下載</string>
+    <string name="about_coolapk">酷安</string>
+    <string name="section_author">作者</string>
+    <string name="dl_page_title">內建下載器</string>
+    <string name="section_debug">調試資訊</string>
+    <string name="log_level_title">日誌輸出等級</string>
+    <string name="log_level_normal">一般日誌</string>
+    <string name="log_level_debug">詳細日誌</string>
+    <string name="log_view">查看日誌</string>
+    <string name="log_export">匯出全部日誌</string>
+    <string name="log_dialog_title">日誌</string>
+    <string name="log_empty">還沒有日誌</string>
+    <string name="log_all">全部</string>
+    <string name="notif_update_title">正在更新主程式</string>
 </resources>

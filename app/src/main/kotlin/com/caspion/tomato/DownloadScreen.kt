@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +91,7 @@ private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
  * 後兩者會抽出 book_id 直接查那本書，不走模糊搜尋。
  */
 @Composable
-fun DownloadScreen(onBack: () -> Unit) {
+fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -126,8 +128,8 @@ fun DownloadScreen(onBack: () -> Unit) {
         }
     }
 
-    // 離開時把快取清乾淨（有任務在跑就只清縮圖）
-    fun leave() {
+    // 離開分頁時把快取清乾淨（有任務在跑就只清縮圖）
+    fun cleanup() {
         val url = base
         val jobRunning = job?.isFinished == false
         val activeBook = job?.bookId
@@ -141,7 +143,6 @@ fun DownloadScreen(onBack: () -> Unit) {
                 if (Server.isAlive) CacheCleaner.cleanCache(ctx) else CacheCleaner.cleanAll(ctx)
             }
         }
-        onBack()
     }
 
     fun doSearch() {
@@ -210,6 +211,13 @@ fun DownloadScreen(onBack: () -> Unit) {
                     runCatching { Api.setFormat(url, format) }
                     Api.startJob(url, book.bookId)
                 }
+                Logger.i("download job start: id=$id book=${book.title}")
+                DownloadNotificationService.start(
+                    ctx = ctx,
+                    port = Server.currentPort,
+                    jobId = id,
+                    title = book.title,
+                )
                 job = DownloadJob(
                     id = id,
                     bookId = book.bookId,
@@ -270,43 +278,24 @@ fun DownloadScreen(onBack: () -> Unit) {
         }
     }
 
-    BackHandler { leave() }
+    DisposableEffect(Unit) {
+        onDispose { cleanup() }
+    }
 
-    Scaffold { padding ->
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
+                    .padding(padding)
+                    .padding(top = topPadding),
             ) {
-                // 返回鍵在左、標題在右
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 24.dp, top = 12.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable { leave() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Symbol(
-                            symbol = MiuixIcons.Symbol.ChevronBackward,
-                            contentDescription = stringResource(R.string.web_back),
-                            tint = MiuixTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.dl_title),
-                        style = MiuixTheme.textStyles.title2,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.dl_page_title),
+                    style = MiuixTheme.textStyles.title1,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
+                )
 
                 // 搜尋列：輸入框自己的底與框就是外觀
                 TextField(
@@ -453,7 +442,7 @@ fun DownloadScreen(onBack: () -> Unit) {
                     when {
                         results.isEmpty() -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp + bottomPadding),
                         ) {
                             // 還沒搜尋過就什麼都不顯示；搜過沒結果才提示
                             if (searched && !searching) {
@@ -473,7 +462,7 @@ fun DownloadScreen(onBack: () -> Unit) {
 
                         else -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp + bottomPadding),
                         ) {
                             items(results, key = { it.bookId }) { book ->
                                 Card(
@@ -567,7 +556,7 @@ fun DownloadScreen(onBack: () -> Unit) {
                     }
                 } ?: "",
                 onDismissRequest = { confirmBook = null },
-                renderInRootScaffold = false,
+                renderInRootScaffold = true,
             ) {
                 Column {
                     Row(
@@ -585,6 +574,7 @@ fun DownloadScreen(onBack: () -> Unit) {
                                 confirmBook = null
                                 if (book != null) startDownload(book)
                             },
+                            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(stringResource(R.string.dl_download))
