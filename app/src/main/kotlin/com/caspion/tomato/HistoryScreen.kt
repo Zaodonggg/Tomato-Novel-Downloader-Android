@@ -35,17 +35,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
@@ -71,8 +64,7 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
     val ctx = LocalContext.current
     var entries by remember { mutableStateOf(History.list(ctx)) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
-    var menuEntry by remember { mutableStateOf<HistoryEntry?>(null) }
-    var menuPoint by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
+    var openMenuId by remember { mutableStateOf<String?>(null) }
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     Box(
@@ -127,37 +119,15 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
                 items(entries, key = { it.id }) { entry ->
                     HistoryRow(
                         entry = entry,
-                        onLongPress = { point ->
-                            menuEntry = entry
-                            menuPoint = point
-                        },
-                    )
-                }
-            }
-        }
-
-        val entry = menuEntry
-        val point = menuPoint
-        if (entry != null && point != null) {
-            OverlayListPopup(
-                show = true,
-                popupPositionProvider = AtPointPositionProvider(point),
-                onDismissRequest = { menuEntry = null },
-                renderInRootScaffold = true,
-                minWidth = 180.dp,
-            ) {
-                ListPopupColumn {
-                    BasicComponent(
-                        title = stringResource(R.string.history_share),
-                        onClick = {
-                            menuEntry = null
+                        menuOpen = openMenuId == entry.id,
+                        onLongPress = { openMenuId = entry.id },
+                        onDismiss = { openMenuId = null },
+                        onShare = {
+                            openMenuId = null
                             shareEntry(ctx, entry)
                         },
-                    )
-                    BasicComponent(
-                        title = stringResource(R.string.history_delete),
-                        onClick = {
-                            menuEntry = null
+                        onDelete = {
+                            openMenuId = null
                             deleting = entry
                         },
                     )
@@ -196,44 +166,84 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
 @Composable
 private fun HistoryRow(
     entry: HistoryEntry,
-    onLongPress: (androidx.compose.ui.unit.IntOffset) -> Unit,
+    menuOpen: Boolean,
+    onLongPress: () -> Unit,
+    onDismiss: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    var topLeft by remember { mutableStateOf(androidx.compose.ui.unit.IntOffset.Zero) }
-    Card(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .onGloballyPositioned { coords ->
-                val b = coords.boundsInWindow()
-                topLeft = IntOffset(b.left.roundToInt(), b.top.roundToInt())
-            }
-            .pointerInput(entry.id) {
-                detectTapGestures(
-                    onLongPress = { pos ->
-                        onLongPress(
-                            androidx.compose.ui.unit.IntOffset(
-                                topLeft.x + pos.x.roundToInt(),
-                                topLeft.y + pos.y.roundToInt(),
-                            ),
-                        )
-                    },
-                )
-            },
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = entry.title.ifBlank { entry.id },
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = entry.subtitle,
-                style = MiuixTheme.textStyles.footnote1,
-                color = hint,
-            )
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(entry.id) {
+                    detectTapGestures(onLongPress = { onLongPress() })
+                },
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = entry.title.ifBlank { entry.id },
+                    style = MiuixTheme.textStyles.body1,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = entry.subtitle,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = hint,
+                )
+            }
+        }
+
+        // Miuix 標準選單：OverlayListPopup + ListPopupColumn + DropdownImpl
+        OverlayListPopup(
+            show = menuOpen,
+            onDismissRequest = onDismiss,
+            renderInRootScaffold = true,
+        ) {
+            ListPopupColumn {
+                val items = listOf(
+                    DropdownItem(
+                        text = stringResource(R.string.history_share),
+                        icon = { modifier ->
+                            Symbol(
+                                symbol = MiuixIcons.Symbol.Share,
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = modifier,
+                            )
+                        },
+                    ),
+                    DropdownItem(
+                        text = stringResource(R.string.history_delete),
+                        icon = { modifier ->
+                            Symbol(
+                                symbol = MiuixIcons.Symbol.Delete,
+                                contentDescription = null,
+                                tint = Color(0xFFD32F2F),
+                                modifier = modifier,
+                            )
+                        },
+                    ),
+                )
+                items.forEachIndexed { index, item ->
+                    DropdownImpl(
+                        item = item,
+                        optionSize = items.size,
+                        isSelected = false,
+                        index = index,
+                        onSelectedIndexChange = {
+                            if (index == 0) onShare() else onDelete()
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -315,29 +325,4 @@ private fun shareEntry(ctx: Context, entry: HistoryEntry) {
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { ctx.startActivity(Intent.createChooser(intent, null)) }
-}
-
-
-/** 在長按位置附近顯示 popup（自動夾在視窗內） */
-private class AtPointPositionProvider(
-    private val point: IntOffset,
-) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowBounds: IntRect,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-        popupMargin: IntRect,
-        alignment: PopupPositionProvider.Align,
-    ): IntOffset {
-        val maxX = (windowBounds.right - popupContentSize.width).coerceAtLeast(windowBounds.left)
-        val maxY = (windowBounds.bottom - popupContentSize.height).coerceAtLeast(windowBounds.top)
-        return IntOffset(
-            point.x.coerceIn(windowBounds.left, maxX),
-            point.y.coerceIn(windowBounds.top, maxY),
-        )
-    }
-
-    override fun getMargins(): PaddingValues =
-        PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
 }
