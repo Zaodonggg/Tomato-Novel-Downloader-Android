@@ -235,7 +235,7 @@ private sealed interface Route : NavKey {
     data object Theme : Route
 
     @kotlinx.serialization.Serializable
-    data object Log : Route
+    data object History : Route
 }
 
 @Composable
@@ -649,7 +649,11 @@ private fun TomatoApp(
         ) {
             val pageContent: @Composable (Int) -> Unit = { page ->
                 when (page) {
-                    1 -> DownloaderTab(topPadding = topInset, bottomPadding = if (glassBar) 132.dp else bottomInset)
+                    1 -> DownloaderTab(
+                        topPadding = topInset,
+                        bottomPadding = if (glassBar) 132.dp else bottomInset,
+                        onOpenHistory = { pushOnce(Route.History) },
+                    )
 
                     2 -> AboutScreen(
                         onOpenTheme = { pushOnce(Route.Theme) },
@@ -937,6 +941,12 @@ private fun TomatoApp(
                                 ),
                         )
                     }
+                }
+                entry<Route.History> {
+                    HistoryScreen(
+                        topPadding = padding.calculateTopPadding(),
+                        onBack = { navController.pop() },
+                    )
                 }
                 entry<Route.Theme> {
                     ThemeScreen(

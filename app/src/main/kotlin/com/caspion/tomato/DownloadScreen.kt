@@ -92,7 +92,7 @@ private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
  * 後兩者會抽出 book_id 直接查那本書，不走模糊搜尋。
  */
 @Composable
-fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
+fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, onOpenHistory: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -105,7 +105,6 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
     var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<BookResult>>(emptyList()) }
     var job by remember { mutableStateOf<DownloadJob?>(null) }
-    var showHistory by remember { mutableStateOf(false) }
     var privateSnapshot by remember { mutableStateOf<Set<String>>(emptySet()) }
     var starting by remember { mutableStateOf(false) }
     var format by remember { mutableStateOf(Prefs.dlFormat(ctx).ifBlank { "epub" }) }
@@ -330,7 +329,7 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .clickable { showHistory = true },
+                            .clickable { onOpenHistory() },
                         contentAlignment = Alignment.Center,
                     ) {
                         Symbol(
@@ -580,13 +579,6 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
                         }
                     }
                 }
-            }
-
-            if (showHistory) {
-                HistoryScreen(
-                    topPadding = topPadding,
-                    onBack = { showHistory = false },
-                )
             }
 
             // 點書先確認，不要立刻下載
