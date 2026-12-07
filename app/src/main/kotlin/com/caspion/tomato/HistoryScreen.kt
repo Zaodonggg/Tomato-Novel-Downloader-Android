@@ -35,6 +35,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
@@ -61,6 +72,7 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
     var entries by remember { mutableStateOf(History.list(ctx)) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
     var menuEntry by remember { mutableStateOf<HistoryEntry?>(null) }
+    var menuPoint by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     Box(
@@ -115,42 +127,39 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
                 items(entries, key = { it.id }) { entry ->
                     HistoryRow(
                         entry = entry,
-                        onLongPress = { menuEntry = entry },
+                        onLongPress = { point ->
+                            menuEntry = entry
+                            menuPoint = point
+                        },
                     )
                 }
             }
         }
 
-        menuEntry?.let { entry ->
-            OverlayDialog(
+        val entry = menuEntry
+        val point = menuPoint
+        if (entry != null && point != null) {
+            OverlayListPopup(
                 show = true,
-                title = entry.title,
+                popupPositionProvider = AtPointPositionProvider(point),
                 onDismissRequest = { menuEntry = null },
                 renderInRootScaffold = true,
+                minWidth = 180.dp,
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    OverlayDropdownPreference(
-                        items = listOf(
-                            stringResource(R.string.history_share),
-                            stringResource(R.string.history_delete),
-                        ),
-                        selectedIndex = -1,
-                        title = stringResource(R.string.history_actions),
-                        onSelectedIndexChange = { index ->
+                ListPopupColumn {
+                    BasicComponent(
+                        title = stringResource(R.string.history_share),
+                        onClick = {
                             menuEntry = null
-                            when (index) {
-                                0 -> shareEntry(ctx, entry)
-                                1 -> deleting = entry
-                            }
+                            shareEntry(ctx, entry)
                         },
                     )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(
-                        text = stringResource(R.string.btn_cancel),
-                        onClick = { menuEntry = null },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
+                    BasicComponent(
+                        title = stringResource(R.string.history_delete),
+                        onClick = {
+                            menuEntry = null
+                            deleting = entry
+                        },
                     )
                 }
             }
@@ -185,14 +194,31 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, onLongPress: () -> Unit) {
+private fun HistoryRow(
+    entry: HistoryEntry,
+    onLongPress: (androidx.compose.ui.unit.IntOffset) -> Unit,
+) {
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    var topLeft by remember { mutableStateOf(androidx.compose.ui.unit.IntOffset.Zero) }
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
+            .onGloballyPositioned { coords ->
+                val b = coords.boundsInWindow()
+                topLeft = IntOffset(b.left.roundToInt(), b.top.roundToInt())
+            }
             .pointerInput(entry.id) {
-                detectTapGestures(onLongPress = { onLongPress() })
+                detectTapGestures(
+                    onLongPress = { pos ->
+                        onLongPress(
+                            androidx.compose.ui.unit.IntOffset(
+                                topLeft.x + pos.x.roundToInt(),
+                                topLeft.y + pos.y.roundToInt(),
+                            ),
+                        )
+                    },
+                )
             },
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
@@ -289,4 +315,29 @@ private fun shareEntry(ctx: Context, entry: HistoryEntry) {
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { ctx.startActivity(Intent.createChooser(intent, null)) }
+}
+
+
+/** 在長按位置附近顯示 popup（自動夾在視窗內） */
+private class AtPointPositionProvider(
+    private val point: IntOffset,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowBounds: IntRect,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+        popupMargin: IntRect,
+        alignment: PopupPositionProvider.Align,
+    ): IntOffset {
+        val maxX = (windowBounds.right - popupContentSize.width).coerceAtLeast(windowBounds.left)
+        val maxY = (windowBounds.bottom - popupContentSize.height).coerceAtLeast(windowBounds.top)
+        return IntOffset(
+            point.x.coerceIn(windowBounds.left, maxX),
+            point.y.coerceIn(windowBounds.top, maxY),
+        )
+    }
+
+    override fun getMargins(): PaddingValues =
+        PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
 }
