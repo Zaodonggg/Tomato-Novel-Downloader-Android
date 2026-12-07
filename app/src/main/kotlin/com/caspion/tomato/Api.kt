@@ -107,8 +107,17 @@ object Api {
     }
 
     /** 指定小說本體的輸出資料夾 */
+    /**
+     * 設定小說輸出目錄。
+     *
+     * 注意：上游的 POST /api/config 只接受 novel_format 等欄位，**不含 save_path**
+     * （未知欄位會被忽略、仍回 200），所以不能只用它。
+     * 這裡改成 GET /api/config/full 取完整設定 → 改 save_path → POST 回去。
+     */
     fun setSavePath(base: String, path: String) {
-        request("$base/api/config", "POST", JSONObject().put("save_path", path).toString())
+        val full = JSONObject(request("$base/api/config/full", "GET", null))
+        full.put("save_path", path)
+        request("$base/api/config/full", "POST", full.toString())
     }
 
     /** 刪掉某本書的預覽封面快取資料夾 */

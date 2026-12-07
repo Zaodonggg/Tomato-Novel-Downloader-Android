@@ -61,9 +61,8 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding: androidx.compose.ui.unit.Dp = 0.dp, bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
+fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp = 0.dp, bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val ctx = LocalContext.current
-    var logLevel by remember { mutableStateOf(Prefs.logLevel(ctx)) }
     val scope = rememberCoroutineScope()
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val accent = MiuixTheme.colorScheme.primary
@@ -290,53 +289,6 @@ fun AboutScreen(onOpenTheme: () -> Unit, onOpenLogs: () -> Unit = {}, topPadding
                         else -> stringResource(R.string.about_direct_update_summary)
                     },
                     onClick = { directUpdate() },
-                )
-            }
-        }
-
-        item { SmallTitle(stringResource(R.string.section_debug)) }
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                insideMargin = PaddingValues(0.dp),
-            ) {
-                OverlayDropdownPreference(
-                    items = listOf(
-                        stringResource(R.string.log_level_normal),
-                        stringResource(R.string.log_level_debug),
-                    ),
-                    selectedIndex = logLevel,
-                    title = stringResource(R.string.log_level_title),
-                    onSelectedIndexChange = { index ->
-                        logLevel = index
-                        Prefs.setLogLevel(ctx, index)
-                        Logger.i("log level -> $index")
-                    },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.log_view),
-                    onClick = onOpenLogs,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.log_export),
-                    onClick = {
-                        val file = Logger.logFile()
-                        if (file != null) {
-                            val uri = androidx.core.content.FileProvider.getUriForFile(
-                                ctx,
-                                "${ctx.packageName}.fileprovider",
-                                file,
-                            )
-                            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            runCatching { ctx.startActivity(android.content.Intent.createChooser(intent, null)) }
-                        }
-                    },
                 )
             }
         }
@@ -763,7 +715,6 @@ fun AutoUpdateDialog(ctx: Context) {
         val latest = withContext(Dispatchers.IO) {
             runCatching { Updater.latest(channel) }.getOrNull()
         }
-        Logger.d("auto update check: latest=${latest?.tag} code=${latest?.code}")
         if (latest != null &&
             isNewerRelease(latest.code, latest.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))
         ) {

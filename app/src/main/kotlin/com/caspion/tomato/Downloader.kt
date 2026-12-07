@@ -26,6 +26,13 @@ object Downloader {
     fun defaultDataDir(ctx: Context): File =
         ctx.getExternalFilesDir("Tomato") ?: File(ctx.filesDir, "data")
 
+    /** 私有保存目錄（App 內部儲存，存一份原始輸出） */
+    fun privateDir(ctx: Context): File = File(ctx.filesDir, "novels").apply { mkdirs() }
+
+    /** 外部 App 目錄（Android/data/<pkg>/files/novels），與私有目錄同步一份 */
+    fun externalDir(ctx: Context): File =
+        File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "novels").apply { mkdirs() }
+
     /** 使用者設定過就照他設的，否則用預設 */
     fun dataDir(ctx: Context): File {
         val custom = Prefs.dataDirPath(ctx)

@@ -161,4 +161,12 @@
     <string name="channel_release">Release</string>
     <string name="channel_canary">Canary</string>
     <string name="bin_update_available">New version: %1$s</string>
+    <string name="history_title">Download history</string>
+    <string name="history_empty">No downloads yet</string>
+    <string name="history_share">Share</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_delete_title">Delete download</string>
+    <string name="history_delete_private">Delete from private folder</string>
+    <string name="history_delete_custom">Delete from custom folder</string>
+    <string name="history_delete_both">Delete from both</string>
 </resources>

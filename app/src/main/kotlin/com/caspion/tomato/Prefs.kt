@@ -51,6 +51,12 @@ object Prefs {
     fun setBarStyle(ctx: Context, value: Int) =
         sp(ctx).edit().putInt("bar_style", value).apply()
 
+    /** 下載歷史（JSON 陣列） */
+    fun historyJson(ctx: Context): String = sp(ctx).getString("download_history", "").orEmpty()
+
+    fun setHistoryJson(ctx: Context, value: String) =
+        sp(ctx).edit().putString("download_history", value).apply()
+
     /** 目前已安裝的主程式版本（上游 tag） */
     fun binaryTag(ctx: Context): String = sp(ctx).getString("binary_tag", "").orEmpty()
 

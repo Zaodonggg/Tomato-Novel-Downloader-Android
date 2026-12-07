@@ -160,4 +160,12 @@
     <string name="channel_release">正式版</string>
     <string name="channel_canary">測試版</string>
     <string name="bin_update_available">有新版本：%1$s</string>
+    <string name="history_title">下載歷史</string>
+    <string name="history_empty">還沒有下載紀錄</string>
+    <string name="history_share">分享</string>
+    <string name="history_delete">刪除</string>
+    <string name="history_delete_title">刪除下載</string>
+    <string name="history_delete_private">從私有目錄刪除</string>
+    <string name="history_delete_custom">從自訂目錄刪除</string>
+    <string name="history_delete_both">同時刪除</string>
 </resources>

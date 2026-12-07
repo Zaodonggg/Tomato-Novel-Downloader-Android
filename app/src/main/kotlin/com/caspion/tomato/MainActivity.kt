@@ -135,8 +135,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        Logger.init(this)
-        Logger.i("app started, version ${AppInfo.version(this)}")
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -342,7 +340,7 @@ private fun TomatoApp(
                     running = false
                     val port = Prefs.port(ctx)
                     val restartError = withContext(Dispatchers.IO) {
-                        Server.start(ctx, port, Prefs.password(ctx), Downloader.dataDir(ctx))
+                        Server.start(ctx, port, Prefs.password(ctx), Downloader.privateDir(ctx))
                             .also { err ->
                                 if (err == null) {
                                     runCatching {
@@ -418,7 +416,7 @@ private fun TomatoApp(
 
                 status = Status.Starting
                 val error = withContext(Dispatchers.IO) {
-                    Server.start(ctx, targetPort, password, dir)
+                    Server.start(ctx, targetPort, password, Downloader.privateDir(ctx))
                 }
                 if (error != null) {
                     errorText = error
@@ -655,7 +653,6 @@ private fun TomatoApp(
 
                     2 -> AboutScreen(
                         onOpenTheme = { pushOnce(Route.Theme) },
-                        onOpenLogs = { pushOnce(Route.Log) },
                         topPadding = topInset,
                         bottomPadding = if (glassBar) 132.dp else bottomInset,
                     )
@@ -940,12 +937,6 @@ private fun TomatoApp(
                                 ),
                         )
                     }
-                }
-                entry<Route.Log> {
-                    LogScreen(
-                        topPadding = padding.calculateTopPadding(),
-                        onBack = { navController.pop() },
-                    )
                 }
                 entry<Route.Theme> {
                     ThemeScreen(

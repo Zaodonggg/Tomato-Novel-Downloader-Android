@@ -74,6 +74,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.Recent
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -104,6 +105,8 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
     var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<BookResult>>(emptyList()) }
     var job by remember { mutableStateOf<DownloadJob?>(null) }
+    var showHistory by remember { mutableStateOf(false) }
+    var privateSnapshot by remember { mutableStateOf<Set<String>>(emptySet()) }
     var starting by remember { mutableStateOf(false) }
     var format by remember { mutableStateOf(Prefs.dlFormat(ctx).ifBlank { "epub" }) }
     var confirmBook by remember { mutableStateOf<BookResult?>(null) }
@@ -114,7 +117,7 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
     LaunchedEffect(Unit) {
         if (!Server.isAlive) {
             val err = withContext(Dispatchers.IO) {
-                Server.start(ctx, Prefs.port(ctx), Prefs.password(ctx), Downloader.dataDir(ctx))
+                Server.start(ctx, Prefs.port(ctx), Prefs.password(ctx), Downloader.privateDir(ctx))
             }
             if (err != null) {
                 error = err
@@ -207,11 +210,12 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
             error = null
             try {
                 val id = withContext(Dispatchers.IO) {
-                    runCatching { Api.setSavePath(url, Downloader.dataDir(ctx).absolutePath) }
+                    val privateDir = Downloader.privateDir(ctx)
+                    privateSnapshot = privateDir.list()?.toSet().orEmpty()
+                    runCatching { Api.setSavePath(url, privateDir.absolutePath) }
                     runCatching { Api.setFormat(url, format) }
                     Api.startJob(url, book.bookId)
                 }
-                Logger.i("download job start: id=$id book=${book.title}")
                 DownloadNotificationService.start(
                     ctx = ctx,
                     port = Server.currentPort,
@@ -273,6 +277,26 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
             }
             if (latest.isFinished && latest.formatOptions.isEmpty() && latest.nameOptions.isEmpty()) {
                 CacheCleaner.cleanPreviews(ctx)
+                if (latest.state == "done") {
+                    withContext(Dispatchers.IO) {
+                        val priv = Downloader.privateDir(ctx)
+                        val names = priv.list()?.filter { it !in privateSnapshot }.orEmpty()
+                        if (names.isNotEmpty()) {
+                            History.copyItems(priv, names, Downloader.externalDir(ctx))
+                            History.copyItems(priv, names, Downloader.dataDir(ctx))
+                            History.add(
+                                ctx,
+                                HistoryEntry(
+                                    id = id.toString() + "-" + System.currentTimeMillis(),
+                                    title = latest.title.ifBlank { job?.title.orEmpty() },
+                                    format = format.uppercase(),
+                                    time = System.currentTimeMillis(),
+                                    items = names,
+                                ),
+                            )
+                        }
+                    }
+                }
                 break
             }
         }
@@ -290,12 +314,33 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
                     .padding(padding)
                     .padding(top = topPadding),
             ) {
-                Text(
-                    text = stringResource(R.string.dl_page_title),
-                    style = MiuixTheme.textStyles.title1,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 24.dp, end = 16.dp, top = 28.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.dl_page_title),
+                        style = MiuixTheme.textStyles.title1,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable { showHistory = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.Recent,
+                            contentDescription = stringResource(R.string.history_title),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
 
                 // 搜尋列：輸入框自己的底與框就是外觀
                 TextField(
@@ -535,6 +580,13 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
                         }
                     }
                 }
+            }
+
+            if (showHistory) {
+                HistoryScreen(
+                    topPadding = topPadding,
+                    onBack = { showHistory = false },
+                )
             }
 
             // 點書先確認，不要立刻下載

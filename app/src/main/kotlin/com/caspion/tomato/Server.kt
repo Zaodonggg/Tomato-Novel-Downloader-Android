@@ -28,7 +28,6 @@ object Server {
 
     /** 成功回傳 null，失敗回傳可直接顯示的訊息 */
     fun start(ctx: Context, port: Int, password: String, savePath: File): String? {
-        Logger.i("server start")
         stop()
 
         val bin = Downloader.binary(ctx)
@@ -82,7 +81,11 @@ object Server {
             }
         }.apply { isDaemon = true }.start()
 
-        if (waitForHttp(port, 25_000)) return null
+        if (waitForHttp(port, 25_000)) {
+            // 啟動後立刻把儲存路徑寫進上游設定，避免輸出落到行程工作目錄
+            runCatching { Api.setSavePath("http://127.0.0.1:$port", savePath.absolutePath) }
+            return null
+        }
 
         val tailText = tail().joinToString("\n")
         val stillAlive = running.isAlive
@@ -98,7 +101,6 @@ object Server {
     }
 
     fun stop() {
-        Logger.i("server stop")
         val p = process ?: return
         process = null
         currentPort = 0

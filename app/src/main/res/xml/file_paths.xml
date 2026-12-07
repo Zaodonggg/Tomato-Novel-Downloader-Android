@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="updates" path="updates/" />
+    <files-path name="novels" path="novels/" />
+    <external-files-path name="ext_novels" path="novels/" />
     <files-path name="logs" path="logs/" />
 </paths>

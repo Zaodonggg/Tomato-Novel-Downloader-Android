@@ -41,7 +41,6 @@ suspend fun performUpdateDownload(
         Updater.install(ctx, file)
         true
     } catch (t: Throwable) {
-        Logger.e("update download failed", t)
         false
     } finally {
         ProgressNotificationService.stop(ctx)
