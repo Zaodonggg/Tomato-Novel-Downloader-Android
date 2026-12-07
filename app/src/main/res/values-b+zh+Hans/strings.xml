@@ -168,4 +168,5 @@
     <string name="history_delete_private">从私有目录删除</string>
     <string name="history_delete_custom">从自定义目录删除</string>
     <string name="history_delete_both">同时删除</string>
+    <string name="history_actions">操作</string>
 </resources>

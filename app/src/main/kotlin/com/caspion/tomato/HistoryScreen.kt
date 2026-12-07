@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -37,11 +35,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
-import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -54,6 +50,7 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -63,6 +60,7 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
     val ctx = LocalContext.current
     var entries by remember { mutableStateOf(History.list(ctx)) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
+    var menuEntry by remember { mutableStateOf<HistoryEntry?>(null) }
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     Box(
@@ -117,8 +115,42 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
                 items(entries, key = { it.id }) { entry ->
                     HistoryRow(
                         entry = entry,
-                        onShare = { shareEntry(ctx, entry) },
-                        onDelete = { deleting = entry },
+                        onLongPress = { menuEntry = entry },
+                    )
+                }
+            }
+        }
+
+        menuEntry?.let { entry ->
+            OverlayDialog(
+                show = true,
+                title = entry.title,
+                onDismissRequest = { menuEntry = null },
+                renderInRootScaffold = true,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    OverlayDropdownPreference(
+                        items = listOf(
+                            stringResource(R.string.history_share),
+                            stringResource(R.string.history_delete),
+                        ),
+                        selectedIndex = -1,
+                        title = stringResource(R.string.history_actions),
+                        onSelectedIndexChange = { index ->
+                            menuEntry = null
+                            when (index) {
+                                0 -> shareEntry(ctx, entry)
+                                1 -> deleting = entry
+                            }
+                        },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(
+                        text = stringResource(R.string.btn_cancel),
+                        onClick = { menuEntry = null },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
                     )
                 }
             }
@@ -153,94 +185,30 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, onShare: () -> Unit, onDelete: () -> Unit) {
+private fun HistoryRow(entry: HistoryEntry, onLongPress: () -> Unit) {
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    var offset by remember { mutableFloatStateOf(0f) }
-    val maxOffset = with(androidx.compose.ui.platform.LocalDensity.current) { 152.dp.toPx() }
-
-    Box(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .pointerInput(entry.id) {
+                detectTapGestures(onLongPress = { onLongPress() })
+            },
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ActionButton(
-                color = MiuixTheme.colorScheme.primary,
-                icon = MiuixIcons.Symbol.Share,
-                description = stringResource(R.string.history_share),
-                onClick = onShare,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = entry.title.ifBlank { entry.id },
+                style = MiuixTheme.textStyles.body1,
+                fontWeight = FontWeight.Medium,
             )
-            Spacer(Modifier.width(8.dp))
-            ActionButton(
-                color = Color(0xFFD32F2F),
-                icon = MiuixIcons.Symbol.Delete,
-                description = stringResource(R.string.history_delete),
-                onClick = onDelete,
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = entry.subtitle,
+                style = MiuixTheme.textStyles.footnote1,
+                color = hint,
             )
         }
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { IntOffset(offset.roundToInt(), 0) }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            offset = if (offset < -maxOffset / 2f) -maxOffset else 0f
-                        },
-                        onHorizontalDrag = { change, drag ->
-                            change.consume()
-                            offset = (offset + drag).coerceIn(-maxOffset, 0f)
-                        },
-                    )
-                },
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = entry.title.ifBlank { entry.id },
-                    style = MiuixTheme.textStyles.body1,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = entry.subtitle,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = hint,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(
-    color: Color,
-    icon: VariableSymbol,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .width(72.dp)
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
-            .background(color)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Symbol(
-            symbol = icon,
-            contentDescription = description,
-            tint = Color.White,
-            modifier = Modifier.size(22.dp),
-        )
     }
 }
 
@@ -257,7 +225,12 @@ private fun DeleteDialog(
         onDismissRequest = onDismiss,
         renderInRootScaffold = true,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             TextButton(
                 text = stringResource(R.string.history_delete_private),
                 onClick = onDeletePrivate,
@@ -278,7 +251,7 @@ private fun DeleteDialog(
             ) {
                 Text(stringResource(R.string.history_delete_both))
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(2.dp))
             TextButton(
                 text = stringResource(R.string.btn_cancel),
                 onClick = onDismiss,

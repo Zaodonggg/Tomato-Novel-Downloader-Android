@@ -169,4 +169,5 @@
     <string name="history_delete_private">Delete from private folder</string>
     <string name="history_delete_custom">Delete from custom folder</string>
     <string name="history_delete_both">Delete from both</string>
+    <string name="history_actions">Actions</string>
 </resources>
