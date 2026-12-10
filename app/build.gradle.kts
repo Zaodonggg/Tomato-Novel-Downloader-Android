@@ -17,8 +17,8 @@ android {
         applicationId = "com.caspion.tomato"
         minSdk = 33
         targetSdk = 37
-        versionCode = 116
-        versionName = "1.5"
+        versionCode = 117
+        versionName = "1.6-canary 1"
     }
 
     signingConfigs {
@@ -78,5 +78,8 @@ dependencies {
     implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
     implementation("io.github.suqi8.coui.kmp:coui-ui:2.1.0")
+    implementation("io.github.suqi8.coui.kmp:coui-icons:2.1.0")
+    implementation("io.github.suqi8.coui.kmp:coui-preference:2.1.0")
+    implementation("io.github.suqi8.coui.kmp:coui-blur:2.1.0")
     implementation("com.materialkolor:material-color-utilities:5.0.0")
 }

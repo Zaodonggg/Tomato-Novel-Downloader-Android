@@ -985,6 +985,30 @@ private fun TomatoApp(
                     )
                 }
                 entry<Route.Theme> {
+                    if (barStyle == 3) {
+                        com.caspion.tomato.coui.CosThemeScreen(
+                            isDark = isDark,
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange,
+                            barStyle = barStyle,
+                            onBarStyleChange = {
+                                barStyle = it
+                                Prefs.setBarStyle(ctx, it.coerceAtMost(3))
+                            },
+                            liquidBar = liquidBar,
+                            onLiquidBarChange = {
+                                liquidBar = it
+                                Prefs.setLiquidBar(ctx, it)
+                            },
+                            predictiveBack = predictiveBack,
+                            onPredictiveBackChange = {
+                                predictiveBack = it
+                                Prefs.setPredictiveBack(ctx, it)
+                            },
+                            topPadding = padding.calculateTopPadding(),
+                            onBack = { navController.pop() },
+                        )
+                    } else {
                     ThemeScreen(
                         topPadding = padding.calculateTopPadding(),
                         themeMode = themeMode,
@@ -1006,6 +1030,7 @@ private fun TomatoApp(
                         },
                         onBack = { navController.pop() },
                     )
+                    }
                 }
             }
         }
