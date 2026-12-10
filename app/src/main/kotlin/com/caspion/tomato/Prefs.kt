@@ -45,7 +45,13 @@ object Prefs {
     fun setPredictiveBack(ctx: Context, value: Boolean) =
         sp(ctx).edit().putBoolean("predictive_back", value).apply()
 
-    /** 底欄樣式：0 預設、1 OS3、2 OS4、3 液態玻璃 */
+    /** 液態玻璃底欄（獨立開關，可在任何樣式上開啟） */
+    fun liquidBar(ctx: Context): Boolean = sp(ctx).getBoolean("liquid_bar", false)
+
+    fun setLiquidBar(ctx: Context, value: Boolean) =
+        sp(ctx).edit().putBoolean("liquid_bar", value).apply()
+
+    /** 底欄樣式：0 默认、1 OS3、2 OS4、3 COS */
     fun barStyle(ctx: Context): Int = sp(ctx).getInt("bar_style", 0)
 
     fun setBarStyle(ctx: Context, value: Int) =
@@ -68,12 +74,6 @@ object Prefs {
 
     fun setUpdateChannel(ctx: Context, value: String) =
         sp(ctx).edit().putString("update_channel", value).apply()
-
-    /** 日誌等級：0 一般、1 除錯 */
-    fun logLevel(ctx: Context): Int = sp(ctx).getInt("log_level", 0)
-
-    fun setLogLevel(ctx: Context, value: Int) =
-        sp(ctx).edit().putInt("log_level", value).apply()
 
     /** 輸出格式：txt 或 epub */
     fun dlFormat(ctx: Context): String = sp(ctx).getString("dl_format", "epub").orEmpty()

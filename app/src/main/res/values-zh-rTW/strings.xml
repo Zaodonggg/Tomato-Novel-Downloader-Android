@@ -107,10 +107,6 @@
     <string name="tab_about">設定</string>
     <string name="section_theme">主題</string>
     <string name="theme_bar_style">底欄樣式</string>
-    <string name="bar_default">預設</string>
-    <string name="bar_os3">OS3</string>
-    <string name="bar_os4">OS4</string>
-    <string name="bar_liquid">液態玻璃</string>
     <string name="theme_title">主題</string>
     <string name="theme_entry_summary">深淺色模式、底欄樣式與材質</string>
     <string name="theme_follow_system">跟隨系統</string>
@@ -142,15 +138,6 @@
     <string name="about_coolapk">酷安</string>
     <string name="section_author">作者</string>
     <string name="dl_page_title">內建下載器</string>
-    <string name="section_debug">調試資訊</string>
-    <string name="log_level_title">日誌輸出等級</string>
-    <string name="log_level_normal">一般日誌</string>
-    <string name="log_level_debug">詳細日誌</string>
-    <string name="log_view">查看日誌</string>
-    <string name="log_export">匯出全部日誌</string>
-    <string name="log_dialog_title">日誌</string>
-    <string name="log_empty">還沒有日誌</string>
-    <string name="log_all">全部</string>
     <string name="notif_update_title">正在更新主程式</string>
     <string name="about_new_version">發現新版本</string>
     <string name="about_current_version">目前版本：%1$s</string>
@@ -168,8 +155,10 @@
     <string name="history_delete_private">從私有目錄刪除</string>
     <string name="history_delete_custom">從自訂目錄刪除</string>
     <string name="history_delete_both">同時刪除</string>
-    <string name="history_actions">操作</string>
     <string name="ui_hyperos3">HyperOS 3</string>
     <string name="ui_hyperos4">HyperOS 4</string>
     <string name="ui_coloros17">ColorOS 17</string>
+    <string name="ui_default">預設</string>
+    <string name="theme_liquid_bar">液態玻璃底欄</string>
+    <string name="theme_liquid_bar_summary">在任何底欄樣式上額外開啟真正的液態玻璃</string>
 </resources>

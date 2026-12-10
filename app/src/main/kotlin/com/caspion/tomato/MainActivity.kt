@@ -270,7 +270,8 @@ private fun TomatoApp(
     var running by remember { mutableStateOf(Server.isAlive) }
     var showWeb by remember { mutableStateOf(false) }
     var webUrl by remember { mutableStateOf("") }
-    var barStyle by rememberSaveable { mutableStateOf(Prefs.barStyle(ctx).coerceAtMost(2)) }
+    var barStyle by rememberSaveable { mutableStateOf(Prefs.barStyle(ctx).coerceAtMost(3)) }
+    var liquidBar by rememberSaveable { mutableStateOf(Prefs.liquidBar(ctx)) }
     var predictiveBack by rememberSaveable { mutableStateOf(Prefs.predictiveBack(ctx)) }
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
@@ -517,6 +518,7 @@ private fun TomatoApp(
     }
 
     val backdrop = rememberLayerBackdrop()
+    val liquidBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
 
     Scaffold(
         bottomBar = {
@@ -546,9 +548,57 @@ private fun TomatoApp(
                 stringResource(R.string.tab_downloader),
                 stringResource(R.string.tab_about),
             )
-            when (barStyle) {
-                // 0 HyperOS 3：半透明 + 背景模糊
-                0 -> NavigationBar(
+            if (liquidBar) {
+                LiquidBottomTabs(
+                    selectedTabIndex = { tab.ordinal },
+                    onTabSelected = { index ->
+                        tab = Tab.entries[index]
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    },
+                    backdrop = liquidBackdrop,
+                    tabsCount = Tab.entries.size,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 16.dp),
+                ) {
+                    Tab.entries.forEachIndexed { index, item ->
+                        LiquidBottomTab(onClick = {
+                            tab = item
+                            scope.launch { pagerState.animateScrollToPage(index) }
+                        }) {
+                            val contentColor = if (isDark) Color.White else Color.Black
+                            top.yukonga.miuix.kmp.basic.Icon(
+                                imageVector = icons[index],
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Text(
+                                text = labels[index],
+                                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                                color = contentColor,
+                            )
+                        }
+                    }
+                }
+            } else when (barStyle) {
+                // 0 默认：Miuix 標準底欄
+                0 -> NavigationBar {
+                    Tab.entries.forEachIndexed { index, item ->
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = {
+                                tab = item
+                                scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                            },
+                            icon = icons[index],
+                            label = labels[index],
+                        )
+                    }
+                }
+
+                // 1 OS3：半透明 + 背景模糊
+                1 -> NavigationBar(
                     color = Color.Transparent,
                     modifier = Modifier.textureBlur(backdrop, RectangleShape),
                 ) {
@@ -565,8 +615,8 @@ private fun TomatoApp(
                     }
                 }
 
-                // 2 ColorOS 17：COUI 浮動膠囊底欄
-                2 -> io.github.suqi8.coui.kmp.theme.COUITheme(
+                // 3 COS：COUI 浮動膠囊底欄
+                3 -> io.github.suqi8.coui.kmp.theme.COUITheme(
                     controller = remember(isDark) {
                         io.github.suqi8.coui.kmp.theme.ThemeController(
                             if (isDark) {
@@ -599,7 +649,7 @@ private fun TomatoApp(
                     }
                 }
 
-                // 1 HyperOS 4：Miuix 玻璃底欄
+                // 2 OS4：Miuix 玻璃底欄
                 else -> GlassNavigationBar(
                     modifier = Modifier.padding(horizontal = 48.dp),
                     items = icons.indices.map { index ->
@@ -624,7 +674,13 @@ private fun TomatoApp(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    Modifier.layerBackdrop(backdrop),
+                    if (liquidBar) {
+                        Modifier
+                            .kyantLayerBackdrop(liquidBackdrop)
+                            .background(MiuixTheme.colorScheme.surface)
+                    } else {
+                        Modifier.layerBackdrop(backdrop)
+                    },
                 ),
         ) {
             val pageContent: @Composable (Int) -> Unit = { page ->
@@ -934,9 +990,14 @@ private fun TomatoApp(
                         themeMode = themeMode,
                         onThemeModeChange = onThemeModeChange,
                         barStyle = barStyle,
+                        liquidBar = liquidBar,
+                        onLiquidBarChange = {
+                            liquidBar = it
+                            Prefs.setLiquidBar(ctx, it)
+                        },
                         onBarStyleChange = {
                             barStyle = it
-                            Prefs.setBarStyle(ctx, it.coerceAtMost(2))
+                            Prefs.setBarStyle(ctx, it.coerceAtMost(3))
                         },
                         predictiveBack = predictiveBack,
                         onPredictiveBackChange = {

@@ -108,10 +108,6 @@
     <string name="tab_about">Settings</string>
     <string name="section_theme">Theme</string>
     <string name="theme_bar_style">Bar style</string>
-    <string name="bar_default">Default</string>
-    <string name="bar_os3">OS3</string>
-    <string name="bar_os4">OS4</string>
-    <string name="bar_liquid">Liquid glass</string>
     <string name="theme_title">Theme</string>
     <string name="theme_entry_summary">Colour mode, bar style and materials</string>
     <string name="theme_follow_system">Follow system</string>
@@ -143,15 +139,6 @@
     <string name="about_coolapk">Coolapk</string>
     <string name="section_author">Author</string>
     <string name="dl_page_title">Built-in Downloader</string>
-    <string name="section_debug">Debug</string>
-    <string name="log_level_title">Log level</string>
-    <string name="log_level_normal">Normal</string>
-    <string name="log_level_debug">Verbose</string>
-    <string name="log_view">View logs</string>
-    <string name="log_export">Export all logs</string>
-    <string name="log_dialog_title">Logs</string>
-    <string name="log_empty">No logs yet</string>
-    <string name="log_all">All</string>
     <string name="notif_update_title">Updating programme</string>
     <string name="about_new_version">New version available</string>
     <string name="about_current_version">Current version: %1$s</string>
@@ -169,8 +156,10 @@
     <string name="history_delete_private">Delete from private folder</string>
     <string name="history_delete_custom">Delete from custom folder</string>
     <string name="history_delete_both">Delete from both</string>
-    <string name="history_actions">Actions</string>
     <string name="ui_hyperos3">HyperOS 3</string>
     <string name="ui_hyperos4">HyperOS 4</string>
     <string name="ui_coloros17">ColorOS 17</string>
+    <string name="ui_default">Default</string>
+    <string name="theme_liquid_bar">Liquid glass bar</string>
+    <string name="theme_liquid_bar_summary">Use a real liquid-glass bar on top of any style</string>
 </resources>

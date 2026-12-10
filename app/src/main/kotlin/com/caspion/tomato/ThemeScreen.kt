@@ -41,6 +41,8 @@ fun ThemeScreen(
     onThemeModeChange: (Int) -> Unit,
     barStyle: Int,
     onBarStyleChange: (Int) -> Unit,
+    liquidBar: Boolean,
+    onLiquidBarChange: (Boolean) -> Unit,
     predictiveBack: Boolean,
     onPredictiveBackChange: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -119,6 +121,26 @@ fun ThemeScreen(
             }
         }
 
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                insideMargin = PaddingValues(0.dp),
+            ) {
+                BasicComponent(
+                    title = stringResource(R.string.theme_liquid_bar),
+                    summary = stringResource(R.string.theme_liquid_bar_summary),
+                    endActions = {
+                        Switch(
+                            checked = liquidBar,
+                            onCheckedChange = onLiquidBarChange,
+                        )
+                    },
+                )
+            }
+        }
+
         item { SmallTitle(stringResource(R.string.section_appearance)) }
         item {
             Card(
@@ -129,11 +151,12 @@ fun ThemeScreen(
             ) {
                 OverlayDropdownPreference(
                     items = listOf(
+                        stringResource(R.string.ui_default),
                         stringResource(R.string.ui_hyperos3),
                         stringResource(R.string.ui_hyperos4),
                         stringResource(R.string.ui_coloros17),
                     ),
-                    selectedIndex = barStyle.coerceIn(0, 2),
+                    selectedIndex = barStyle.coerceIn(0, 3),
                     title = stringResource(R.string.theme_bar_style),
                     onSelectedIndexChange = { index -> onBarStyleChange(index) },
                 )
