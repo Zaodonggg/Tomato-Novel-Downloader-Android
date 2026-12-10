@@ -522,21 +522,12 @@ private fun TomatoApp(
 
     Scaffold(
         bottomBar = {
-            val barSlide = remember { androidx.compose.animation.core.Animatable(0f) }
-            LaunchedEffect(onSubPage) {
-                barSlide.animateTo(
-                    targetValue = if (onSubPage) 1f else 0f,
-                    animationSpec = androidx.compose.animation.core.tween(260),
-                )
-            }
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        translationY = barSlide.value * size.height
-                        alpha = 1f - barSlide.value
-                    },
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !onSubPage,
+                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
+                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it },
             ) {
+            androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
             run {
             val icons = listOf(
                 MiuixIcons.Symbol.HomeScreen.toImageVector(),
@@ -628,6 +619,7 @@ private fun TomatoApp(
                     },
                 ) {
                     io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
+                        visible = !onSubPage,
                         modifier = Modifier.padding(
                             start = 16.dp,
                             end = 16.dp,
@@ -662,6 +654,7 @@ private fun TomatoApp(
                     },
                     backdrop = backdrop,
                 )
+            }
             }
             }
             }

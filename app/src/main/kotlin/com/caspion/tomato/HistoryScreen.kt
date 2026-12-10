@@ -65,6 +65,10 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
     var entries by remember { mutableStateOf(History.list(ctx)) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
     var openMenuId by remember { mutableStateOf<String?>(null) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) openMenuId = null
+    }
     val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     Box(
@@ -206,6 +210,8 @@ private fun HistoryRow(
             show = menuOpen,
             onDismissRequest = onDismiss,
             renderInRootScaffold = true,
+            alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.Start,
+            maxHeight = 320.dp,
         ) {
             ListPopupColumn {
                 val items = listOf(

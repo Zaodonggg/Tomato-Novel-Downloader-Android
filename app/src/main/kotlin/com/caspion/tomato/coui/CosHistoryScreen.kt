@@ -120,60 +120,36 @@ fun CosHistoryScreen(
             }
         }
 
-        deleting?.let { entry ->
-            OverlayDialog(
+        val entry = deleting
+        if (entry != null) {
+            io.github.suqi8.coui.kmp.overlay.OverlayListDialog(
                 show = true,
                 title = stringResource(R.string.history_delete_title),
-                onDismissRequest = { deleting = null },
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    TextButton(
-                        text = stringResource(R.string.history_delete_private),
-                        onClick = {
-                            History.deleteFrom(History.internalRoot(ctx), entry)
-                            History.remove(ctx, entry.id)
-                            entries = History.list(ctx)
-                            deleting = null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(
-                        text = stringResource(R.string.history_delete_custom),
-                        onClick = {
-                            History.deleteFrom(History.customRoot(ctx), entry)
-                            History.remove(ctx, entry.id)
-                            entries = History.list(ctx)
-                            deleting = null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = {
+                items = listOf(
+                    io.github.suqi8.coui.kmp.layout.ListDialogItem(stringResource(R.string.history_delete_private)),
+                    io.github.suqi8.coui.kmp.layout.ListDialogItem(stringResource(R.string.history_delete_custom)),
+                    io.github.suqi8.coui.kmp.layout.ListDialogItem(stringResource(R.string.history_delete_both)),
+                ),
+                onItemClick = { index ->
+                    when (index) {
+                        0 -> History.deleteFrom(History.internalRoot(ctx), entry)
+                        1 -> History.deleteFrom(History.customRoot(ctx), entry)
+                        else -> {
                             History.deleteFrom(History.internalRoot(ctx), entry)
                             History.deleteFrom(History.externalRoot(ctx), entry)
                             History.deleteFrom(History.customRoot(ctx), entry)
-                            History.remove(ctx, entry.id)
-                            entries = History.list(ctx)
-                            deleting = null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColorsPrimary(
-                            color = Color(0xFFD32F2F),
-                            contentColor = Color.White,
-                        ),
-                    ) {
-                        io.github.suqi8.coui.kmp.basic.Text(stringResource(R.string.history_delete_both))
+                        }
                     }
-                    TextButton(
-                        text = stringResource(R.string.btn_cancel),
-                        onClick = { deleting = null },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
+                    History.remove(ctx, entry.id)
+                    entries = History.list(ctx)
+                    deleting = null
+                },
+                negative = io.github.suqi8.coui.kmp.layout.DialogButtonBarAction(
+                    text = stringResource(R.string.btn_cancel),
+                    onClick = { deleting = null },
+                ),
+                onDismissRequest = { deleting = null },
+            )
         }
     }
 }
