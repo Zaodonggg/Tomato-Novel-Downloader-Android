@@ -979,10 +979,17 @@ private fun TomatoApp(
                     }
                 }
                 entry<Route.History> {
+                    if (barStyle == 3) {
+                        com.caspion.tomato.coui.CosHistoryScreen(
+                            isDark = isDark,
+                            onBack = { navController.pop() },
+                        )
+                    } else {
                     HistoryScreen(
                         topPadding = padding.calculateTopPadding(),
                         onBack = { navController.pop() },
                     )
+                    }
                 }
                 entry<Route.Theme> {
                     if (barStyle == 3) {
