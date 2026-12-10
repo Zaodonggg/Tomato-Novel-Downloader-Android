@@ -106,7 +106,7 @@
     <string name="tab_downloader">下載器</string>
     <string name="tab_about">設定</string>
     <string name="section_theme">主題</string>
-    <string name="theme_bar_style">底欄樣式</string>
+    <string name="theme_bar_style">主題樣式</string>
     <string name="theme_title">主題</string>
     <string name="theme_entry_summary">深淺色模式、底欄樣式與材質</string>
     <string name="theme_follow_system">跟隨系統</string>

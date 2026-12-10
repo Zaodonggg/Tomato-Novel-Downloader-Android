@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -54,7 +56,7 @@ fun CosThemeScreen(
                     SmallTitle(stringResource(R.string.theme_mode))
                 }
                 item {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         OverlayDropdownPreference(
                             items = listOf(
                                 stringResource(R.string.theme_follow_system),
@@ -79,8 +81,9 @@ fun CosThemeScreen(
                         )
                     }
                 }
+                item { Spacer(Modifier.height(8.dp)) }
                 item {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         SwitchPreference(
                             checked = liquidBar,
                             onCheckedChange = onLiquidBarChange,
@@ -93,7 +96,7 @@ fun CosThemeScreen(
                     SmallTitle(stringResource(R.string.section_appearance))
                 }
                 item {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         Column {
                             OverlayDropdownPreference(
                                 items = listOf(
