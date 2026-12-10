@@ -78,6 +78,27 @@ object History {
     fun externalRoot(ctx: Context): File = Downloader.externalDir(ctx)
     fun customRoot(ctx: Context): File = Downloader.dataDir(ctx)
 
+    private val BOOK_EXTS = setOf("txt", "epub")
+
+    /** 只有真正的成品（或包含成品的資料夾）才需要複製、記錄 */
+    fun isBookOutput(file: File): Boolean {
+        if (!file.exists()) return false
+        if (file.isDirectory) {
+            return file.listFiles()?.any { isBookOutput(it) } == true
+        }
+        val ext = file.extension.lowercase()
+        return ext in BOOK_EXTS
+    }
+
+    /** 清掉私有目錄裡的封面／圖片快取（不屬於成品） */
+    fun cleanImages(root: File) {
+        root.listFiles()?.forEach { f ->
+            if (f.isFile && f.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif")) {
+                runCatching { f.delete() }
+            }
+        }
+    }
+
     /** 把新產生的檔案複製到另一個根目錄 */
     fun copyItems(srcRoot: File, names: List<String>, dstRoot: File) {
         names.forEach { name ->

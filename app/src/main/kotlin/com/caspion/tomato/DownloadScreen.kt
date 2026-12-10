@@ -1,6 +1,7 @@
 package com.caspion.tomato
 
 import android.graphics.BitmapFactory
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -279,7 +280,12 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, onOpenHistory
                 if (latest.state == "done") {
                     withContext(Dispatchers.IO) {
                         val priv = Downloader.privateDir(ctx)
-                        val names = priv.list()?.filter { it !in privateSnapshot }.orEmpty()
+                        // 先清掉封面快取，避免圖片被當成新成品複製出去
+                        History.cleanImages(priv)
+                        val names = priv.list()
+                            ?.filter { it !in privateSnapshot }
+                            ?.filter { History.isBookOutput(File(priv, it)) }
+                            .orEmpty()
                         if (names.isNotEmpty()) {
                             History.copyItems(priv, names, Downloader.externalDir(ctx))
                             History.copyItems(priv, names, Downloader.dataDir(ctx))

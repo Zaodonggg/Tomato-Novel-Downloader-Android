@@ -129,12 +129,11 @@ fun ThemeScreen(
             ) {
                 OverlayDropdownPreference(
                     items = listOf(
-                        stringResource(R.string.bar_default),
-                        stringResource(R.string.bar_os3),
-                        stringResource(R.string.bar_os4),
-                        stringResource(R.string.bar_liquid),
+                        stringResource(R.string.ui_hyperos3),
+                        stringResource(R.string.ui_hyperos4),
+                        stringResource(R.string.ui_coloros17),
                     ),
-                    selectedIndex = barStyle.coerceIn(0, 3),
+                    selectedIndex = barStyle.coerceIn(0, 2),
                     title = stringResource(R.string.theme_bar_style),
                     onSelectedIndexChange = { index -> onBarStyleChange(index) },
                 )

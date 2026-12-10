@@ -270,7 +270,7 @@ private fun TomatoApp(
     var running by remember { mutableStateOf(Server.isAlive) }
     var showWeb by remember { mutableStateOf(false) }
     var webUrl by remember { mutableStateOf("") }
-    var barStyle by rememberSaveable { mutableStateOf(Prefs.barStyle(ctx).coerceAtMost(3)) }
+    var barStyle by rememberSaveable { mutableStateOf(Prefs.barStyle(ctx).coerceAtMost(2)) }
     var predictiveBack by rememberSaveable { mutableStateOf(Prefs.predictiveBack(ctx)) }
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
@@ -517,7 +517,6 @@ private fun TomatoApp(
     }
 
     val backdrop = rememberLayerBackdrop()
-    val liquidBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
 
     Scaffold(
         bottomBar = {
@@ -548,22 +547,8 @@ private fun TomatoApp(
                 stringResource(R.string.tab_about),
             )
             when (barStyle) {
-                // 0 預設：Miuix 標準底欄
-                0 -> NavigationBar {
-                    Tab.entries.forEachIndexed { index, item ->
-                        NavigationBarItem(
-                            selected = tab == item,
-                            onClick = {
-                                tab = item
-                                scope.launch { pagerState.animateScrollToPage(item.ordinal) }
-                            },
-                            icon = icons[index],
-                            label = labels[index],
-                        )
-                    }
-                }
-                // 1 OS3：半透明 + 背景模糊
-                1 -> NavigationBar(
+                // 0 HyperOS 3：半透明 + 背景模糊
+                0 -> NavigationBar(
                     color = Color.Transparent,
                     modifier = Modifier.textureBlur(backdrop, RectangleShape),
                 ) {
@@ -579,41 +564,42 @@ private fun TomatoApp(
                         )
                     }
                 }
-                // 3 液態玻璃：Kyant Backdrop（AndroidLiquidGlass, GPL-3.0 相容授權）
-                3 -> LiquidBottomTabs(
-                    selectedTabIndex = { tab.ordinal },
-                    onTabSelected = { index ->
-                        tab = Tab.entries[index]
-                        scope.launch { pagerState.animateScrollToPage(index) }
+
+                // 2 ColorOS 17：COUI 浮動膠囊底欄
+                2 -> io.github.suqi8.coui.kmp.theme.COUITheme(
+                    controller = remember(isDark) {
+                        io.github.suqi8.coui.kmp.theme.ThemeController(
+                            if (isDark) {
+                                io.github.suqi8.coui.kmp.theme.ColorSchemeMode.Dark
+                            } else {
+                                io.github.suqi8.coui.kmp.theme.ColorSchemeMode.Light
+                            },
+                        )
                     },
-                    backdrop = liquidBackdrop,
-                    tabsCount = Tab.entries.size,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 24.dp),
                 ) {
-                    Tab.entries.forEachIndexed { index, item ->
-                        LiquidBottomTab(onClick = {
-                            tab = item
-                            scope.launch { pagerState.animateScrollToPage(index) }
-                        }) {
-                            val contentColor = if (isDark) Color.White else Color.Black
-                            top.yukonga.miuix.kmp.basic.Icon(
-                                imageVector = icons[index],
-                                contentDescription = null,
-                                tint = contentColor,
-                                modifier = Modifier.size(28.dp),
-                            )
-                            Text(
-                                text = labels[index],
-                                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
-                                color = contentColor,
+                    io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 8.dp,
+                            bottom = 8.dp,
+                        ),
+                    ) {
+                        Tab.entries.forEachIndexed { index, item ->
+                            io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
+                                selected = tab == item,
+                                onClick = {
+                                    tab = item
+                                    scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                                },
+                                icon = icons[index],
+                                label = labels[index],
                             )
                         }
                     }
                 }
 
-                // 2 OS4：Miuix 玻璃底欄
+                // 1 HyperOS 4：Miuix 玻璃底欄
                 else -> GlassNavigationBar(
                     modifier = Modifier.padding(horizontal = 48.dp),
                     items = icons.indices.map { index ->
@@ -631,20 +617,14 @@ private fun TomatoApp(
             }
         },
     ) { padding ->
-        val glassBar = barStyle != 0
+        val glassBar = true
         val topInset = padding.calculateTopPadding()
         val bottomInset = padding.calculateBottomPadding()
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    when {
-                        barStyle == 3 -> Modifier
-                            .kyantLayerBackdrop(liquidBackdrop)
-                            .background(MiuixTheme.colorScheme.surface)
-                        glassBar -> Modifier.layerBackdrop(backdrop)
-                        else -> Modifier
-                    },
+                    Modifier.layerBackdrop(backdrop),
                 ),
         ) {
             val pageContent: @Composable (Int) -> Unit = { page ->
@@ -956,7 +936,7 @@ private fun TomatoApp(
                         barStyle = barStyle,
                         onBarStyleChange = {
                             barStyle = it
-                            Prefs.setBarStyle(ctx, it.coerceAtMost(3))
+                            Prefs.setBarStyle(ctx, it.coerceAtMost(2))
                         },
                         predictiveBack = predictiveBack,
                         onPredictiveBackChange = {

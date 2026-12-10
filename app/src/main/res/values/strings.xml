@@ -170,4 +170,7 @@
     <string name="history_delete_custom">Delete from custom folder</string>
     <string name="history_delete_both">Delete from both</string>
     <string name="history_actions">Actions</string>
+    <string name="ui_hyperos3">HyperOS 3</string>
+    <string name="ui_hyperos4">HyperOS 4</string>
+    <string name="ui_coloros17">ColorOS 17</string>
 </resources>
