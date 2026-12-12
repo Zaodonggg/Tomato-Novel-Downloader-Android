@@ -161,4 +161,6 @@
     <string name="ui_default">預設</string>
     <string name="theme_liquid_bar">液態玻璃底欄</string>
     <string name="theme_liquid_bar_summary">在任何底欄樣式上額外開啟真正的液態玻璃</string>
+    <string name="dl_job_title">下載任務</string>
+    <string name="dl_server_offline">伺服器未啟動</string>
 </resources>

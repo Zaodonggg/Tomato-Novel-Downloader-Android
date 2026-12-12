@@ -162,4 +162,6 @@
     <string name="ui_default">Default</string>
     <string name="theme_liquid_bar">Liquid glass bar</string>
     <string name="theme_liquid_bar_summary">Use a real liquid-glass bar on top of any style</string>
+    <string name="dl_job_title">Download job</string>
+    <string name="dl_server_offline">Server is not running</string>
 </resources>

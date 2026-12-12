@@ -678,19 +678,57 @@ private fun TomatoApp(
         ) {
             val pageContent: @Composable (Int) -> Unit = { page ->
                 when (page) {
-                    1 -> DownloaderTab(
+                    1 -> if (barStyle == 3) {
+                        com.caspion.tomato.coui.CosDownloaderScreen(
+                            isDark = isDark,
+                            onOpenHistory = { pushOnce(Route.History) },
+                        )
+                    } else {
+                    DownloaderTab(
                         topPadding = topInset,
                         bottomPadding = if (glassBar) 132.dp else bottomInset,
                         onOpenHistory = { pushOnce(Route.History) },
                     )
+                    }
 
-                    2 -> AboutScreen(
+                    2 -> if (barStyle == 3) {
+                        com.caspion.tomato.coui.CosAboutScreen(
+                            isDark = isDark,
+                            onOpenTheme = { pushOnce(Route.Theme) },
+                        )
+                    } else {
+                    AboutScreen(
                         onOpenTheme = { pushOnce(Route.Theme) },
                         topPadding = topInset,
                         bottomPadding = if (glassBar) 132.dp else bottomInset,
                     )
+                    }
 
                     else -> {
+                    if (barStyle == 3) {
+                        com.caspion.tomato.coui.CosHomePage(
+                            isDark = isDark,
+                            statusLabel = statusLabel(status),
+                            binaryLine = binaryLine,
+                            binaryUpdate = binaryUpdate,
+                            busy = busy,
+                            progress = progress,
+                            portText = portText,
+                            password = password,
+                            dataDirPath = dataDirPath,
+                            running = running,
+                            portIssue = portIssue != null,
+                            errorText = errorText,
+                            onPrimary = { if (running) openWeb() else launchServer() },
+                            onStop = { stopServer() },
+                            onUpdateBackend = { downloadBinary(hasBinary) },
+                            onPort = { showPortDialog = true },
+                            onPassword = { showPasswordDialog = true },
+                            onPickDir = { folderPicker.launch(null) },
+                            onCustomDir = { showDataDirDialog = true },
+                            topPadding = topInset,
+                        )
+                    } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = topInset, bottom = if (glassBar) 132.dp else bottomInset + 24.dp),
@@ -897,6 +935,7 @@ private fun TomatoApp(
                                 )
                             }
                         }
+                    }
                     }
 
                     PortDialog(
