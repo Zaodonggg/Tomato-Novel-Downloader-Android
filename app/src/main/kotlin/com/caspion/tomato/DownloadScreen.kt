@@ -93,7 +93,7 @@ private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
  * 後兩者會抽出 book_id 直接查那本書，不走模糊搜尋。
  */
 @Composable
-fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, onOpenHistory: () -> Unit = {}) {
+fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, barStyle: Int = 0, onOpenHistory: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -311,42 +311,26 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, onOpenHistory
         onDispose { cleanup() }
     }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
+    MiuixPageScaffold(
+        title = stringResource(R.string.dl_page_title),
+        barStyle = barStyle,
+        actions = {
+            top.yukonga.miuix.kmp.basic.IconButton(onClick = onOpenHistory) {
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Recent,
+                    contentDescription = stringResource(R.string.history_title),
+                    tint = MiuixTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        },
+    ) { _, pagePadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(top = topPadding),
+                    .padding(top = pagePadding.calculateTopPadding()),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 24.dp, end = 16.dp, top = 28.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.dl_page_title),
-                        style = MiuixTheme.textStyles.title1,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable { onOpenHistory() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Symbol(
-                            symbol = MiuixIcons.Symbol.Recent,
-                            contentDescription = stringResource(R.string.history_title),
-                            tint = MiuixTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-
                 // 搜尋列：輸入框自己的底與框就是外觀
                 TextField(
                     value = query,
@@ -611,7 +595,7 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, onOpenHistory
                 Column {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         TextButton(
                             text = stringResource(R.string.dl_cancel),
@@ -638,7 +622,7 @@ fun DownloaderTab(topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp, onOpenHistory
 
 /** 書封；抓不到就顯示底色塊 */
 @Composable
-private fun BookCover(url: String?, modifier: Modifier = Modifier) {
+internal fun BookCover(url: String?, modifier: Modifier = Modifier) {
     val placeholder = MiuixTheme.colorScheme.surfaceVariant
     Box(
         modifier = modifier
@@ -676,7 +660,7 @@ private fun BookCover(url: String?, modifier: Modifier = Modifier) {
  *  - 純數字
  * 抽不到就回 null（當成書名／作者去搜尋）
  */
-private fun extractBookId(input: String): String? {
+internal fun extractBookId(input: String): String? {
     val s = input.trim()
     Regex("[?&]book_id=(\\d{6,})").find(s)?.let { return it.groupValues[1] }
     Regex("/book/(\\d{6,})").find(s)?.let { return it.groupValues[1] }
@@ -685,7 +669,7 @@ private fun extractBookId(input: String): String? {
 }
 
 @Composable
-private fun stateLabel(state: String): String = when (state) {
+internal fun stateLabel(state: String): String = when (state) {
     "queued" -> stringResource(R.string.job_queued)
     "running" -> stringResource(R.string.job_running)
     "done" -> stringResource(R.string.job_done)

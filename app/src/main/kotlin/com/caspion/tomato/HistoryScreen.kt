@@ -2,163 +2,195 @@ package com.caspion.tomato
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 下載歷史：右滑（由右往左）可露出分享／刪除 */
+/** 下載歷史：長按書本彈出分享／刪除 */
 @Composable
-fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> Unit) {
+fun HistoryScreen(
+    topPadding: Dp = 0.dp,
+    barStyle: Int = 0,
+    onBack: () -> Unit,
+) {
     val ctx = LocalContext.current
     var entries by remember { mutableStateOf(History.list(ctx)) }
+    var menuEntryId by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
-    var openMenuId by remember { mutableStateOf<String?>(null) }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    androidx.compose.runtime.LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) openMenuId = null
+    var lastDeleting by remember { mutableStateOf<HistoryEntry?>(null) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) menuEntryId = null
     }
-    val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface),
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = topPadding, bottom = 24.dp),
-        ) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 24.dp, top = 20.dp, bottom = 4.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onBack),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Symbol(
-                            symbol = MiuixIcons.Symbol.ChevronBackward,
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(24.dp),
+    MiuixPageScaffold(
+        title = stringResource(R.string.history_title),
+        barStyle = barStyle,
+        onBack = onBack,
+    ) { scrollBehavior, contentPadding ->
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
+                contentPadding = PaddingValues(
+                    top = topPadding + contentPadding.calculateTopPadding(),
+                    bottom = contentPadding.calculateBottomPadding(),
+                ),
+            ) {
+                if (entries.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.history_empty),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.history_title),
-                        style = MiuixTheme.textStyles.title1,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
-                    )
+                } else {
+                    items(entries, key = { it.id }) { entry ->
+                        val menuOpen = menuEntryId == entry.id
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = 12.dp),
+                        ) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .pointerInput(entry.id) {
+                                        detectTapGestures(onLongPress = { menuEntryId = entry.id })
+                                    },
+                                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = entry.title.ifBlank { entry.id },
+                                        style = MiuixTheme.textStyles.body1,
+                                    )
+                                    Text(
+                                        text = entry.subtitle,
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                            OverlayListPopup(
+                                show = menuOpen,
+                                alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.Start,
+                                maxHeight = 320.dp,
+                                onDismissRequest = { menuEntryId = null },
+                                renderInRootScaffold = true,
+                            ) {
+                                ListPopupColumn {
+                                    val items = listOf(
+                                        DropdownItem(
+                                            text = stringResource(R.string.history_share),
+                                            icon = { m ->
+                                                Symbol(
+                                                    symbol = MiuixIcons.Symbol.Share,
+                                                    contentDescription = null,
+                                                    modifier = m,
+                                                )
+                                            },
+                                        ),
+                                        DropdownItem(
+                                            text = stringResource(R.string.history_delete),
+                                            icon = { m ->
+                                                Symbol(
+                                                    symbol = MiuixIcons.Symbol.Delete,
+                                                    contentDescription = null,
+                                                    tint = MiuixTheme.colorScheme.error,
+                                                    modifier = m,
+                                                )
+                                            },
+                                        ),
+                                    )
+                                    items.forEachIndexed { index, item ->
+                                        DropdownImpl(
+                                            item = item,
+                                            optionSize = items.size,
+                                            isSelected = false,
+                                            index = index,
+                                            onSelectedIndexChange = {
+                                                menuEntryId = null
+                                                if (index == 0) {
+                                                    shareEntry(ctx, entry)
+                                                } else {
+                                                    lastDeleting = entry
+                                                    deleting = entry
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            if (entries.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.history_empty),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = hint,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                    )
-                }
-            } else {
-                items(entries, key = { it.id }) { entry ->
-                    HistoryRow(
-                        entry = entry,
-                        menuOpen = openMenuId == entry.id,
-                        onLongPress = { openMenuId = entry.id },
-                        onDismiss = { openMenuId = null },
-                        onShare = {
-                            openMenuId = null
-                            shareEntry(ctx, entry)
-                        },
-                        onDelete = {
-                            openMenuId = null
-                            deleting = entry
-                        },
-                    )
-                }
-            }
-        }
-
-        deleting?.let { entry ->
             DeleteDialog(
+                show = deleting != null,
+                entry = deleting ?: lastDeleting,
                 onDismiss = { deleting = null },
                 onDeletePrivate = {
-                    History.deleteFrom(History.internalRoot(ctx), entry)
-                    History.remove(ctx, entry.id)
+                    val e = deleting ?: return@DeleteDialog
+                    History.deleteFrom(History.internalRoot(ctx), e)
+                    History.remove(ctx, e.id)
                     entries = History.list(ctx)
                     deleting = null
                 },
                 onDeleteCustom = {
-                    History.deleteFrom(History.customRoot(ctx), entry)
-                    History.remove(ctx, entry.id)
+                    val e = deleting ?: return@DeleteDialog
+                    History.deleteFrom(History.customRoot(ctx), e)
+                    History.remove(ctx, e.id)
                     entries = History.list(ctx)
                     deleting = null
                 },
                 onDeleteBoth = {
-                    History.deleteFrom(History.internalRoot(ctx), entry)
-                    History.deleteFrom(History.externalRoot(ctx), entry)
-                    History.deleteFrom(History.customRoot(ctx), entry)
-                    History.remove(ctx, entry.id)
+                    val e = deleting ?: return@DeleteDialog
+                    History.deleteFrom(History.internalRoot(ctx), e)
+                    History.deleteFrom(History.externalRoot(ctx), e)
+                    History.deleteFrom(History.customRoot(ctx), e)
+                    History.remove(ctx, e.id)
                     entries = History.list(ctx)
                     deleting = null
                 },
@@ -168,109 +200,23 @@ fun HistoryScreen(topPadding: androidx.compose.ui.unit.Dp = 0.dp, onBack: () -> 
 }
 
 @Composable
-private fun HistoryRow(
-    entry: HistoryEntry,
-    menuOpen: Boolean,
-    onLongPress: () -> Unit,
-    onDismiss: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val hint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pointerInput(entry.id) {
-                    detectTapGestures(onLongPress = { onLongPress() })
-                },
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = entry.title.ifBlank { entry.id },
-                    style = MiuixTheme.textStyles.body1,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = entry.subtitle,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = hint,
-                )
-            }
-        }
-
-        // Miuix 標準選單：OverlayListPopup + ListPopupColumn + DropdownImpl
-        OverlayListPopup(
-            show = menuOpen,
-            onDismissRequest = onDismiss,
-            renderInRootScaffold = true,
-            alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.Start,
-            maxHeight = 320.dp,
-        ) {
-            ListPopupColumn {
-                val items = listOf(
-                    DropdownItem(
-                        text = stringResource(R.string.history_share),
-                        icon = { modifier ->
-                            Symbol(
-                                symbol = MiuixIcons.Symbol.Share,
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = modifier,
-                            )
-                        },
-                    ),
-                    DropdownItem(
-                        text = stringResource(R.string.history_delete),
-                        icon = { modifier ->
-                            Symbol(
-                                symbol = MiuixIcons.Symbol.Delete,
-                                contentDescription = null,
-                                tint = Color(0xFFD32F2F),
-                                modifier = modifier,
-                            )
-                        },
-                    ),
-                )
-                items.forEachIndexed { index, item ->
-                    DropdownImpl(
-                        item = item,
-                        optionSize = items.size,
-                        isSelected = false,
-                        index = index,
-                        onSelectedIndexChange = {
-                            if (index == 0) onShare() else onDelete()
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun DeleteDialog(
+    show: Boolean,
+    entry: HistoryEntry?,
     onDismiss: () -> Unit,
     onDeletePrivate: () -> Unit,
     onDeleteCustom: () -> Unit,
     onDeleteBoth: () -> Unit,
 ) {
     OverlayDialog(
-        show = true,
+        show = show,
         title = stringResource(R.string.history_delete_title),
+        summary = entry?.title.orEmpty(),
         onDismissRequest = onDismiss,
         renderInRootScaffold = true,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             TextButton(
@@ -286,14 +232,13 @@ private fun DeleteDialog(
             Button(
                 onClick = onDeleteBoth,
                 colors = ButtonDefaults.buttonColorsPrimary(
-                    color = Color(0xFFD32F2F),
-                    contentColor = Color.White,
+                    color = MiuixTheme.colorScheme.error,
+                    contentColor = MiuixTheme.colorScheme.onError,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.history_delete_both))
             }
-            Spacer(Modifier.height(2.dp))
             TextButton(
                 text = stringResource(R.string.btn_cancel),
                 onClick = onDismiss,

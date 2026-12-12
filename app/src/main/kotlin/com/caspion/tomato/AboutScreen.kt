@@ -61,7 +61,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp = 0.dp, bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
+fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx.compose.ui.unit.Dp = 0.dp, bottomPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -144,9 +144,16 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
         stringResource(R.string.lang_en),
     )
 
+    MiuixPageScaffold(
+        title = stringResource(R.string.tab_about),
+        barStyle = barStyle,
+    ) { scrollBehavior, pagePadding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = topPadding, bottom = 32.dp + bottomPadding),
+        modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
+        contentPadding = PaddingValues(
+            top = pagePadding.calculateTopPadding(),
+            bottom = pagePadding.calculateBottomPadding(),
+        ),
     ) {
         // App 圖示 + 名稱 + 版本
         item {
@@ -208,7 +215,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
                 ArrowPreference(
@@ -224,7 +232,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
                 OverlayDropdownPreference(
@@ -255,7 +264,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
                 OverlayDropdownPreference(
@@ -298,7 +308,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
                 Row(
@@ -370,7 +381,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
                 ArrowPreference(
@@ -400,7 +412,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
         }
 
     }
-
+    }
 
     val updateInfo = release
     if (showUpdateDialog && updateInfo != null) {
@@ -481,7 +493,7 @@ fun isNewerVersion(latest: String, current: String): Boolean {
 }
 
 @Composable
-private fun Avatar(ctx: Context, url: String, modifier: Modifier = Modifier) {
+internal fun Avatar(ctx: Context, url: String, modifier: Modifier = Modifier) {
     // 先顯示上次快取的頭像，再背景檢查 GitHub 上的有沒有變
     var bitmap by remember { mutableStateOf(loadAvatar(ctx)) }
     LaunchedEffect(url) {
@@ -536,7 +548,7 @@ private fun refreshAvatar(ctx: Context, url: String) {
     }
 }
 
-private fun openUrl(ctx: Context, url: String) {
+internal fun openUrl(ctx: Context, url: String) {
     runCatching {
         ctx.startActivity(
             Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))

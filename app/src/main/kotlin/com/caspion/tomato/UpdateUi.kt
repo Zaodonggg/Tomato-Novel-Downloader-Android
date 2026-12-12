@@ -94,7 +94,7 @@ fun UpdateInfoDialog(
             Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 TextButton(
                     text = stringResource(R.string.btn_cancel),
