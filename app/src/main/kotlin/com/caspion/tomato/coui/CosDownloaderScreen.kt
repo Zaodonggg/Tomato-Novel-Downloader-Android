@@ -47,6 +47,7 @@ import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator
+import io.github.suqi8.coui.kmp.basic.PullToRefresh
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.basic.TextFieldMode
@@ -81,6 +82,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var searchingMode by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<BookResult>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -266,6 +268,12 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
             )
         },
     ) { pageScope ->
+        PullToRefresh(
+            isRefreshing = refreshing || searching,
+            onRefresh = { doSearch() },
+            topAppBarScrollBehavior = pageScope.scrollBehavior,
+            contentPadding = pageScope.contentPadding,
+        ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -459,6 +467,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                     }
                 }
             }
+        }
         }
 
         val dialogBook = confirmBook ?: lastConfirmBook

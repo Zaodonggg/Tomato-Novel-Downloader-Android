@@ -755,34 +755,24 @@ private fun TomatoApp(
                         )
                         }
                     } else {
+                    MiuixPageScaffold(
+                        title = stringResource(R.string.app_name),
+                        barStyle = barStyle,
+                    ) { scrollBehavior, pagePadding ->
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = topInset, bottom = if (glassBar) 132.dp else bottomInset + 24.dp),
+                        modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
+                        contentPadding = PaddingValues(
+                            top = pagePadding.calculateTopPadding(),
+                            bottom = if (glassBar) 132.dp else bottomInset + 24.dp,
+                        ),
                     ) {
-                        // 大標題 + 深/淺色切換
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 24.dp, end = 8.dp, top = 28.dp, bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.app_name),
-                                        style = MiuixTheme.textStyles.title1,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
-                        }
-
                         item { SmallTitle(stringResource(R.string.section_status)) }
                         item {
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
                                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                             ) {
                                 Row(
@@ -961,6 +951,7 @@ private fun TomatoApp(
                                 )
                             }
                         }
+                    }
                     }
                     }
 
