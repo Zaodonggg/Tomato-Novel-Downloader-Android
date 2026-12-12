@@ -522,16 +522,10 @@ private fun TomatoApp(
     }
 
     val bottomBarContent: @Composable () -> Unit = {
-        val filledIcons = listOf(
-            AppNavIcons.home(true),
-            AppNavIcons.download(true),
-            AppNavIcons.settings(true),
-        )
-        val outlinedIcons = listOf(
-            AppNavIcons.home(false),
-            AppNavIcons.download(false),
-            AppNavIcons.settings(false),
-        )
+        // 底欄圖標：Miuix / COUI 原始圖標（幾何未改）
+        val miuixIcons = listOf(NavIconsOriginal.miuixHome, NavIconsOriginal.miuixDownload, NavIconsOriginal.miuixSettings)
+        val couiIcons = listOf(NavIconsOriginal.couiHome, NavIconsOriginal.couiDownload, NavIconsOriginal.couiSettings)
+        val icons = if (barStyle == 3) couiIcons else miuixIcons
         val labels = listOf(
             stringResource(R.string.tab_home),
             stringResource(R.string.tab_downloader),
@@ -556,7 +550,7 @@ private fun TomatoApp(
                                 tab = item
                                 scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                             },
-                            icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
+                            icon = icons[index],
                             label = labels[index],
                             colors = io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults.itemColors(
                                 selectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelPrimary,
@@ -594,7 +588,7 @@ private fun TomatoApp(
                                 }) {
                                     val contentColor = if (isDark) Color.White else Color.Black
                                     top.yukonga.miuix.kmp.basic.Icon(
-                                        imageVector = if (isSelected) filledIcons[index] else outlinedIcons[index],
+                                        imageVector = icons[index],
                                         contentDescription = null,
                                         tint = contentColor,
                                         modifier = Modifier.size(28.dp),
@@ -618,7 +612,7 @@ private fun TomatoApp(
                                         tab = item
                                         scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                     },
-                                    icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
+                                    icon = icons[index],
                                     label = labels[index],
                                 )
                             }
@@ -637,7 +631,7 @@ private fun TomatoApp(
                                         tab = item
                                         scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                     },
-                                    icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
+                                    icon = icons[index],
                                     label = labels[index],
                                 )
                             }
@@ -648,7 +642,7 @@ private fun TomatoApp(
                             modifier = Modifier.padding(horizontal = 48.dp),
                             items = Tab.entries.mapIndexed { index, item ->
                                 GlassNavigationItem(
-                                    icon = if (tab == item) filledIcons[index] else outlinedIcons[index],
+                                    icon = icons[index],
                                     label = labels[index],
                                 )
                             },
