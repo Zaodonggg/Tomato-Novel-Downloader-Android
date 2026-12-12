@@ -19,6 +19,8 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -54,7 +56,7 @@ fun MiuixPageScaffold(
         modifier = modifier,
         topBar = {
             Box {
-                if (blurred) {
+                if (blurred && barStyle != 2) {
                     Box(
                         modifier = Modifier
                             .matchParentSize()
@@ -62,6 +64,25 @@ fun MiuixPageScaffold(
                             .background(MiuixTheme.colorScheme.surface.copy(alpha = if (barStyle == 2) 0.6f else 0.8f)),
                     )
                 }
+                if (barStyle == 2) {
+                    GlassTopAppBar(
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        backdrop = pageBackdrop,
+                        navigationIcon = {
+                            if (onBack != null) {
+                                GlassIconButton(onClick = onBack) {
+                                    Symbol(
+                                        symbol = MiuixIcons.Symbol.ChevronBackward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(28.dp),
+                                    )
+                                }
+                            }
+                        },
+                        actions = actions,
+                    )
+                } else {
                 TopAppBar(
                     title = title,
                     color = if (blurred) Color.Transparent else MiuixTheme.colorScheme.surface,
@@ -80,6 +101,7 @@ fun MiuixPageScaffold(
                     },
                     actions = actions,
                 )
+                }
             }
         },
         bottomBar = bottomBar,
