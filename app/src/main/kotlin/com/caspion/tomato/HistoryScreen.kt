@@ -146,7 +146,8 @@ fun HistoryScreen(
                             OverlayListPopup(
                                 show = menuOpen,
                                 popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
-                                alignment = PopupPositionProvider.Align.Start,
+                                // 貼齊卡片右緣（Miuix 官方 Align.End 語意，不用自寫定位器）
+                                alignment = PopupPositionProvider.Align.End,
                                 maxHeight = 320.dp,
                                 onDismissRequest = { menuEntryId = null },
                                 renderInRootScaffold = true,
