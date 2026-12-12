@@ -17,8 +17,12 @@ android {
         applicationId = "com.caspion.tomato"
         minSdk = 33
         targetSdk = 37
-        versionCode = 133
-        versionName = "1.7-canary 7"
+        versionCode = 134
+        versionName = "1.7"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -59,7 +63,16 @@ android {
 
     packaging {
         resources {
-            excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES")
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/DEPENDENCIES",
+                "/META-INF/*.txt",
+                "/META-INF/*.version",
+                "/META-INF/LICENSE*",
+                "/META-INF/NOTICE*",
+                "kotlin-tooling-metadata.json",
+                "DebugProbesKt.bin",
+            )
         }
     }
 }
@@ -68,7 +81,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.ui:ui:1.13.0")
     implementation("androidx.compose.foundation:foundation:1.13.0")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc04")
     implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:0.9.5-rc04")
     implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5-rc04")

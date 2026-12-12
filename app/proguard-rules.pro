@@ -9,3 +9,7 @@
 
 # Compose / Miuix 以反射讀取的 annotation
 -keepattributes *Annotation*, InnerClasses, Signature, RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
+
+# 體積優化：允許調整存取修飾符、把類別集中到單一 package，R8 才能更徹底合併與縮短名稱
+-allowaccessmodification
+-repackageclasses
