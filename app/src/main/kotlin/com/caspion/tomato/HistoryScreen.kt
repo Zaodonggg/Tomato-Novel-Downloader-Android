@@ -70,7 +70,7 @@ fun HistoryScreen(
                 state = listState,
                 modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
                 contentPadding = PaddingValues(
-                    top = topPadding + contentPadding.calculateTopPadding(),
+                    top = contentPadding.calculateTopPadding(),
                     bottom = contentPadding.calculateBottomPadding(),
                 ),
             ) {

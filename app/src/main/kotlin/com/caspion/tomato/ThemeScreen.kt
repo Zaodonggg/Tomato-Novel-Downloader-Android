@@ -40,7 +40,7 @@ fun ThemeScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
             contentPadding = PaddingValues(
-                top = topPadding + contentPadding.calculateTopPadding(),
+                top = contentPadding.calculateTopPadding(),
                 bottom = contentPadding.calculateBottomPadding(),
             ),
         ) {

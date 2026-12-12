@@ -54,6 +54,7 @@ import io.github.suqi8.coui.kmp.basic.TextFieldMode
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
 import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
 import io.github.suqi8.coui.kmp.basic.topAppBarSearchContent
+import io.github.suqi8.coui.kmp.basic.topAppBarSearchResults
 import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Recent
@@ -404,70 +405,30 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                     PreferenceCategory(title = stringResource(R.string.dl_results))
                 }
                 items(results, key = { it.bookId }) { book ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 12.dp),
-                        onClick = {
-                            lastConfirmBook = book
-                            confirmBook = book
-                        },
-                    ) {
-                        CardListGroup {
-                            item {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                ) {
-                                    BookCover(
-                                        url = book.coverUrl,
-                                        modifier = Modifier.size(width = 72.dp, height = 96.dp),
-                                    )
-                                    Spacer(Modifier.width(14.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            text = book.title,
-                                            style = COUITheme.textStyles.bodyL,
-                                            color = COUITheme.colorScheme.labelPrimary,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                        Text(
-                                            text = buildString {
-                                                if (book.chapters > 0) {
-                                                    append(stringResource(R.string.dl_chapters, book.chapters))
-                                                    append(" · ")
-                                                }
-                                                append(
-                                                    stringResource(
-                                                        if (book.finished) R.string.dl_finished else R.string.dl_ongoing,
-                                                    ),
-                                                )
-                                            },
-                                            style = COUITheme.textStyles.bodyS,
-                                            color = COUITheme.colorScheme.labelSecondary,
-                                        )
-                                        if (book.author.isNotBlank()) {
-                                            Text(
-                                                text = book.author,
-                                                style = COUITheme.textStyles.bodyS,
-                                                color = COUITheme.colorScheme.labelSecondary,
-                                            )
-                                        }
-                                        Text(
-                                            text = book.bookId,
-                                            style = COUITheme.textStyles.bodyXS,
-                                            color = COUITheme.colorScheme.labelTertiary,
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    CosBookCard(book = book) {
+                        lastConfirmBook = book
+                        confirmBook = book
                     }
                 }
             }
         }
+        }
+
+        if (searchState.isResultsVisible) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(pageScope.contentPadding)
+                    .topAppBarSearchResults(searchState),
+                contentPadding = PaddingValues(bottom = 120.dp),
+            ) {
+                items(results, key = { it.bookId }) { book ->
+                    CosBookCard(book = book) {
+                        lastConfirmBook = book
+                        confirmBook = book
+                    }
+                }
+            }
         }
 
         val dialogBook = confirmBook ?: lastConfirmBook
@@ -506,6 +467,69 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                     if (target != null) startDownload(target)
                 },
             )
+        }
+    }
+}
+
+
+@Composable
+private fun CosBookCard(book: BookResult, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 12.dp),
+        onClick = onClick,
+    ) {
+        CardListGroup {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    BookCover(
+                        url = book.coverUrl,
+                        modifier = Modifier.size(width = 72.dp, height = 96.dp),
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = book.title,
+                            style = COUITheme.textStyles.bodyL,
+                            color = COUITheme.colorScheme.labelPrimary,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = buildString {
+                                if (book.chapters > 0) {
+                                    append(stringResource(R.string.dl_chapters, book.chapters))
+                                    append(" · ")
+                                }
+                                append(
+                                    stringResource(
+                                        if (book.finished) R.string.dl_finished else R.string.dl_ongoing,
+                                    ),
+                                )
+                            },
+                            style = COUITheme.textStyles.bodyS,
+                            color = COUITheme.colorScheme.labelSecondary,
+                        )
+                        if (book.author.isNotBlank()) {
+                            Text(
+                                text = book.author,
+                                style = COUITheme.textStyles.bodyS,
+                                color = COUITheme.colorScheme.labelSecondary,
+                            )
+                        }
+                        Text(
+                            text = book.bookId,
+                            style = COUITheme.textStyles.bodyXS,
+                            color = COUITheme.colorScheme.labelTertiary,
+                        )
+                    }
+                }
+            }
         }
     }
 }
