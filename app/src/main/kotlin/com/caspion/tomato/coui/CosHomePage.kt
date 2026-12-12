@@ -49,11 +49,14 @@ fun CosHomePage(
         ThemeController(if (isDark) ColorSchemeMode.Dark else ColorSchemeMode.Light)
     }
     COUITheme(controller = controller) {
+        CouiPageScaffold(
+            title = stringResource(R.string.app_name),
+            topBarStyle = CouiTopBarStyle.Large,
+        ) { pageScope ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = topPadding, bottom = 140.dp),
+            modifier = Modifier.fillMaxSize().padding(pageScope.contentPadding),
+            contentPadding = PaddingValues(bottom = 140.dp),
         ) {
-            item { SmallTitle(stringResource(R.string.app_name)) }
             item {
                 Card(modifier = Modifier.padding(horizontal = 12.dp)) {
                     BasicComponent(
@@ -137,6 +140,7 @@ fun CosHomePage(
                     }
                 }
             }
+        }
         }
     }
 }

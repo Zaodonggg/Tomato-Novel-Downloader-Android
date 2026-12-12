@@ -121,6 +121,10 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Home
+import io.github.suqi8.coui.kmp.icon.extended.Download
+import io.github.suqi8.coui.kmp.icon.extended.Settings
 import com.caspion.tomato.liquid.LiquidBottomTabs
 import com.caspion.tomato.liquid.LiquidBottomTab
 
@@ -618,6 +622,7 @@ private fun TomatoApp(
                         )
                     },
                 ) {
+                    val cosIcons = listOf(COUIIcons.Home, COUIIcons.Download, COUIIcons.Settings)
                     io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
                         visible = !onSubPage,
                         modifier = Modifier.padding(
@@ -634,7 +639,7 @@ private fun TomatoApp(
                                     tab = item
                                     scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                 },
-                                icon = icons[index],
+                                icon = cosIcons[index],
                                 label = labels[index],
                             )
                         }

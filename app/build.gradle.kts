@@ -17,8 +17,8 @@ android {
         applicationId = "com.caspion.tomato"
         minSdk = 33
         targetSdk = 37
-        versionCode = 121
-        versionName = "1.6-canary 5"
+        versionCode = 122
+        versionName = "1.6-canary 6"
     }
 
     signingConfigs {

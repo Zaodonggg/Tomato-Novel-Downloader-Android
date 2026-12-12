@@ -123,14 +123,15 @@ fun CosDownloaderScreen(
                     }
                 }
                 item {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        TextField(
-                            value = text,
-                            onValueChange = { text = it },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                            label = stringResource(R.string.dl_search_hint),
-                        )
-                    }
+                    TextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        label = stringResource(R.string.dl_search_hint),
+                        backgroundMode = io.github.suqi8.coui.kmp.basic.TextFieldMode.Rectangle,
+                    )
                 }
                 item {
                     Card(modifier = Modifier.padding(horizontal = 12.dp)) {
