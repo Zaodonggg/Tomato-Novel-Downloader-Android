@@ -108,24 +108,19 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Settings
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Download as OutlinedDownload
+import androidx.compose.material.icons.outlined.Home as OutlinedHome
+import androidx.compose.material.icons.outlined.Settings as OutlinedSettings
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.symbol.Symbol
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
-import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.Home
-import io.github.suqi8.coui.kmp.icon.extended.Download
-import io.github.suqi8.coui.kmp.icon.extended.Settings
 import com.caspion.tomato.liquid.LiquidBottomTabs
 import com.caspion.tomato.liquid.LiquidBottomTab
 
@@ -537,10 +532,11 @@ private fun TomatoApp(
 
     Scaffold(
         bottomBar = {
-            val icons = listOf(
-                MiuixIcons.Symbol.HomeScreen.toImageVector(),
-                MiuixIcons.Symbol.Download.toImageVector(),
-                MiuixIcons.Symbol.Settings.toImageVector(),
+            val filledIcons = listOf(Icons.Filled.Home, Icons.Filled.Download, Icons.Filled.Settings)
+            val outlinedIcons = listOf(
+                Icons.Outlined.OutlinedHome,
+                Icons.Outlined.OutlinedDownload,
+                Icons.Outlined.OutlinedSettings,
             )
             val labels = listOf(
                 stringResource(R.string.tab_home),
@@ -551,7 +547,6 @@ private fun TomatoApp(
             if (!liquidBar && barStyle == 3) {
                 com.caspion.tomato.coui.CosTheme {
                     val materialProvider = com.caspion.tomato.coui.rememberMaterialBackdropProvider(cosBackdrop)
-                    val cosIcons = listOf(COUIIcons.Home, COUIIcons.Download, COUIIcons.Settings)
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.caspion.tomato.coui.LocalPageBackdrop provides cosBackdrop,
                         io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop provides materialProvider,
@@ -561,14 +556,19 @@ private fun TomatoApp(
                             materialEffect = true,
                         ) {
                             Tab.entries.forEachIndexed { index, item ->
+                                val isSelected = tab == item
                                 io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
-                                    selected = tab == item,
+                                    selected = isSelected,
                                     onClick = {
                                         tab = item
                                         scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                     },
-                                    icon = cosIcons[index],
+                                    icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
                                     label = labels[index],
+                                    colors = io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults.itemColors(
+                                        selectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelPrimary,
+                                        unselectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelSecondary,
+                                    ),
                                 )
                             }
                         }
@@ -595,13 +595,14 @@ private fun TomatoApp(
                                     .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 16.dp),
                             ) {
                                 Tab.entries.forEachIndexed { index, item ->
+                                    val isSelected = tab == item
                                     LiquidBottomTab(onClick = {
                                         tab = item
                                         scope.launch { pagerState.animateScrollToPage(index) }
                                     }) {
                                         val contentColor = if (isDark) Color.White else Color.Black
                                         top.yukonga.miuix.kmp.basic.Icon(
-                                            imageVector = icons[index],
+                                            imageVector = if (isSelected) filledIcons[index] else outlinedIcons[index],
                                             contentDescription = null,
                                             tint = contentColor,
                                             modifier = Modifier.size(28.dp),
@@ -618,13 +619,14 @@ private fun TomatoApp(
                             // 0 預設：不透明標準底欄
                             0 -> NavigationBar {
                                 Tab.entries.forEachIndexed { index, item ->
+                                    val isSelected = tab == item
                                     NavigationBarItem(
-                                        selected = tab == item,
+                                        selected = isSelected,
                                         onClick = {
                                             tab = item
                                             scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                         },
-                                        icon = icons[index],
+                                        icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
                                         label = labels[index],
                                     )
                                 }
@@ -636,13 +638,14 @@ private fun TomatoApp(
                                 modifier = Modifier.textureBlur(backdrop, RectangleShape),
                             ) {
                                 Tab.entries.forEachIndexed { index, item ->
+                                    val isSelected = tab == item
                                     NavigationBarItem(
-                                        selected = tab == item,
+                                        selected = isSelected,
                                         onClick = {
                                             tab = item
                                             scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                         },
-                                        icon = icons[index],
+                                        icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
                                         label = labels[index],
                                     )
                                 }
@@ -651,14 +654,19 @@ private fun TomatoApp(
                             // 2 OS4：Miuix 玻璃底欄
                             else -> GlassNavigationBar(
                                 modifier = Modifier.padding(horizontal = 48.dp),
-                                items = icons.indices.map { index ->
-                                    GlassNavigationItem(icon = icons[index], label = labels[index])
+                                items = Tab.entries.mapIndexed { index, item ->
+                                    GlassNavigationItem(
+                                        icon = if (tab == item) filledIcons[index] else outlinedIcons[index],
+                                        label = labels[index],
+                                    )
                                 },
                                 selectedIndex = tab.ordinal,
                                 onSelect = { index ->
                                     tab = Tab.entries[index]
                                     scope.launch { pagerState.animateScrollToPage(index) }
                                 },
+                                selectedColor = MiuixTheme.colorScheme.onBackground,
+                                unselectedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 backdrop = backdrop,
                             )
                         }

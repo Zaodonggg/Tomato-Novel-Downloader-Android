@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,7 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,17 +33,21 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 下載歷史：長按書本彈出分享／刪除 */
+/** 下載歷史（Miuix 標準：Card.onLongPress + holdDownState + ListPopupDefaults.ContextMenuPositionProvider） */
 @Composable
 fun HistoryScreen(
     topPadding: Dp = 0.dp,
@@ -51,6 +55,7 @@ fun HistoryScreen(
     onBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var entries by remember { mutableStateOf(History.list(ctx)) }
     var menuEntryId by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
@@ -64,41 +69,75 @@ fun HistoryScreen(
         title = stringResource(R.string.history_title),
         barStyle = barStyle,
         onBack = onBack,
+        overlays = {
+            DeleteDialog(
+                show = deleting != null,
+                barStyle = barStyle,
+                entry = deleting ?: lastDeleting,
+                onDismiss = { deleting = null },
+                onDeletePrivate = {
+                    val e = deleting ?: lastDeleting ?: return@DeleteDialog
+                    History.deleteFrom(History.internalRoot(ctx), e)
+                    History.remove(ctx, e.id)
+                    entries = History.list(ctx)
+                    deleting = null
+                },
+                onDeleteCustom = {
+                    val e = deleting ?: lastDeleting ?: return@DeleteDialog
+                    History.deleteFrom(History.customRoot(ctx), e)
+                    History.remove(ctx, e.id)
+                    entries = History.list(ctx)
+                    deleting = null
+                },
+                onDeleteBoth = {
+                    val e = deleting ?: lastDeleting ?: return@DeleteDialog
+                    History.deleteFrom(History.internalRoot(ctx), e)
+                    History.deleteFrom(History.externalRoot(ctx), e)
+                    History.deleteFrom(History.customRoot(ctx), e)
+                    History.remove(ctx, e.id)
+                    entries = History.list(ctx)
+                    deleting = null
+                },
+            )
+        },
     ) { scrollBehavior, contentPadding ->
-        Box(Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
-                contentPadding = PaddingValues(
-                    top = contentPadding.calculateTopPadding(),
-                    bottom = contentPadding.calculateBottomPadding(),
-                ),
-            ) {
-                if (entries.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.history_empty),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
-                        )
-                    }
-                } else {
-                    items(entries, key = { it.id }) { entry ->
-                        val menuOpen = menuEntryId == entry.id
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                        ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
+            contentPadding = PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
+        ) {
+            if (entries.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        text = stringResource(R.string.history_empty),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                    )
+                }
+            } else {
+                items(entries, key = { it.id }) { entry ->
+                    val menuOpen = menuEntryId == entry.id
+                    // 外層負責卡片間距，內層 Box 嚴格貼合 Card 邊界讓 OverlayListPopup 精準錨定在卡片上
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp),
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
                             Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .pointerInput(entry.id) {
-                                        detectTapGestures(onLongPress = { menuEntryId = entry.id })
-                                    },
+                                modifier = Modifier.fillMaxWidth(),
                                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                pressFeedbackType = PressFeedbackType.Sink,
+                                holdDownState = menuOpen,
+                                onLongPress = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    menuEntryId = entry.id
+                                },
                             ) {
                                 Column(Modifier.fillMaxWidth()) {
                                     Text(
@@ -114,7 +153,8 @@ fun HistoryScreen(
                             }
                             OverlayListPopup(
                                 show = menuOpen,
-                                alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.Start,
+                                popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
+                                alignment = PopupPositionProvider.Align.Start,
                                 maxHeight = 320.dp,
                                 onDismissRequest = { menuEntryId = null },
                                 renderInRootScaffold = true,
@@ -166,35 +206,6 @@ fun HistoryScreen(
                     }
                 }
             }
-
-            DeleteDialog(
-                show = deleting != null,
-                entry = deleting ?: lastDeleting,
-                onDismiss = { deleting = null },
-                onDeletePrivate = {
-                    val e = deleting ?: return@DeleteDialog
-                    History.deleteFrom(History.internalRoot(ctx), e)
-                    History.remove(ctx, e.id)
-                    entries = History.list(ctx)
-                    deleting = null
-                },
-                onDeleteCustom = {
-                    val e = deleting ?: return@DeleteDialog
-                    History.deleteFrom(History.customRoot(ctx), e)
-                    History.remove(ctx, e.id)
-                    entries = History.list(ctx)
-                    deleting = null
-                },
-                onDeleteBoth = {
-                    val e = deleting ?: return@DeleteDialog
-                    History.deleteFrom(History.internalRoot(ctx), e)
-                    History.deleteFrom(History.externalRoot(ctx), e)
-                    History.deleteFrom(History.customRoot(ctx), e)
-                    History.remove(ctx, e.id)
-                    entries = History.list(ctx)
-                    deleting = null
-                },
-            )
         }
     }
 }
@@ -215,7 +226,7 @@ private fun DeleteDialog(
         summary = entry?.title.orEmpty(),
         onDismissRequest = onDismiss,
         renderInRootScaffold = true,
-        motion = if (barStyle == 2) top.yukonga.miuix.kmp.layout.DialogMotion.Glass else top.yukonga.miuix.kmp.layout.DialogMotion.Default,
+        motion = if (barStyle == 2) DialogMotion.Glass else DialogMotion.Default,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
