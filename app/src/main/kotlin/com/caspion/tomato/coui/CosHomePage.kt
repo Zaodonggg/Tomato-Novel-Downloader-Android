@@ -98,39 +98,33 @@ fun CosHomePage(
             }
             item { SmallTitle(stringResource(R.string.section_actions)) }
             item {
-                Card(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Button(
-                        onClick = onPrimary,
-                        enabled = !busy && !portIssue,
-                        modifier = Modifier.fillMaxWidth().padding(4.dp),
-                    ) {
-                        Text(
-                            if (running) {
-                                stringResource(R.string.btn_open)
-                            } else {
-                                stringResource(R.string.btn_start)
-                            },
-                        )
-                    }
+                Button(
+                    onClick = onPrimary,
+                    enabled = !busy && !portIssue,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        if (running) {
+                            stringResource(R.string.btn_open)
+                        } else {
+                            stringResource(R.string.btn_start)
+                        },
+                    )
                 }
             }
             item {
-                Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Button(
-                        onClick = onStop,
-                        enabled = running && !busy,
-                        modifier = Modifier.fillMaxWidth().padding(4.dp),
-                    ) { Text(stringResource(R.string.btn_stop)) }
-                }
+                Button(
+                    onClick = onStop,
+                    enabled = running && !busy,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                ) { Text(stringResource(R.string.btn_stop)) }
             }
             item {
-                Card(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Button(
-                        onClick = onUpdateBackend,
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().padding(4.dp),
-                    ) { Text(stringResource(R.string.btn_update_backend)) }
-                }
+                Button(
+                    onClick = onUpdateBackend,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                ) { Text(stringResource(R.string.btn_update_backend)) }
             }
             if (errorText != null) {
                 item { SmallTitle(stringResource(R.string.section_error)) }

@@ -42,6 +42,7 @@ fun CosAboutScreen(
     var channel by remember { mutableStateOf(Prefs.updateChannel(ctx)) }
     var statusLine by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
     val controller = remember(isDark) {
         ThemeController(if (isDark) ColorSchemeMode.Dark else ColorSchemeMode.Light)
     }
@@ -115,6 +116,29 @@ fun CosAboutScreen(
                                 channel = if (index == 1) "canary" else "release"
                                 Prefs.setUpdateChannel(ctx, channel)
                                 statusLine = null
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.about_direct_update),
+                            summary = if (downloading) {
+                                stringResource(R.string.about_downloading, 0)
+                            } else {
+                                stringResource(R.string.about_direct_update_summary)
+                            },
+                            onClick = {
+                                if (!downloading) {
+                                    scope.launch {
+                                        downloading = true
+                                        val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
+                                        val url = info?.apkUrl
+                                        if (url != null) {
+                                            withContext(Dispatchers.IO) {
+                                                com.caspion.tomato.performUpdateDownload(ctx, url) {}
+                                            }
+                                        }
+                                        downloading = false
+                                    }
+                                }
                             },
                         )
                         ArrowPreference(

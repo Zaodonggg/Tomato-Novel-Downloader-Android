@@ -641,6 +641,7 @@ private fun TomatoApp(
                                 },
                                 icon = cosIcons[index],
                                 label = labels[index],
+                                largeIcon = tab == item,
                             )
                         }
                     }
