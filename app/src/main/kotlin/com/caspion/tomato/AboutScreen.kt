@@ -413,10 +413,24 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
         )
     }
 
-    OverlayDialog(
+    SponsorDialog(
         show = showSponsorDialog,
+        onDismiss = { showSponsorDialog = false },
+    )
+}
+
+/**
+ * 贊助彈窗：設定頁與「首次安裝 / 更新後第一次開啟」共用同一個元件。
+ */
+@Composable
+fun SponsorDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+) {
+    OverlayDialog(
+        show = show,
         title = stringResource(R.string.about_sponsor_dialog_title),
-        onDismissRequest = { showSponsorDialog = false },
+        onDismissRequest = onDismiss,
         renderInRootScaffold = true,
     ) {
         Column(
@@ -434,7 +448,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
             Spacer(Modifier.height(16.dp))
             TextButton(
                 text = stringResource(R.string.btn_close),
-                onClick = { showSponsorDialog = false },
+                onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

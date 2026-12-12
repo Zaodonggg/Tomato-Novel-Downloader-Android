@@ -666,6 +666,7 @@ private fun TomatoApp(
 
     val scaffoldBody: @Composable (PaddingValues) -> Unit = { padding ->
         AutoUpdateDialog(ctx, isCos = barStyle == 3)
+        SponsorLaunchDialog(ctx, isCos = barStyle == 3)
         val glassBar = true
         val topInset = padding.calculateTopPadding()
         val bottomInset = padding.calculateBottomPadding()

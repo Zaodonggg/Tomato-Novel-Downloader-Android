@@ -85,4 +85,10 @@ object Prefs {
     fun systemDark(ctx: Context): Boolean =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
+
+    /** 已經對哪個 versionCode 顯示過贊助彈窗（首次安裝 / 更新後第一次開啟會再顯示一次） */
+    fun sponsorShownCode(ctx: Context): Long = sp(ctx).getLong("sponsor_shown_code", 0L)
+
+    fun setSponsorShownCode(ctx: Context, code: Long) =
+        sp(ctx).edit().putLong("sponsor_shown_code", code).apply()
 }
