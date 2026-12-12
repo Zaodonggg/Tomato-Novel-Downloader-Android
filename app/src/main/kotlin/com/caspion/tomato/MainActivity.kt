@@ -108,13 +108,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Download as OutlinedDownload
-import androidx.compose.material.icons.outlined.Home as OutlinedHome
-import androidx.compose.material.icons.outlined.Settings as OutlinedSettings
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -529,11 +522,15 @@ private fun TomatoApp(
     }
 
     val bottomBarContent: @Composable () -> Unit = {
-        val filledIcons = listOf(Icons.Filled.Home, Icons.Filled.Download, Icons.Filled.Settings)
+        val filledIcons = listOf(
+            AppNavIcons.home(true),
+            AppNavIcons.download(true),
+            AppNavIcons.settings(true),
+        )
         val outlinedIcons = listOf(
-            Icons.Outlined.OutlinedHome,
-            Icons.Outlined.OutlinedDownload,
-            Icons.Outlined.OutlinedSettings,
+            AppNavIcons.home(false),
+            AppNavIcons.download(false),
+            AppNavIcons.settings(false),
         )
         val labels = listOf(
             stringResource(R.string.tab_home),

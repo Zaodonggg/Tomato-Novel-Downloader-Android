@@ -163,4 +163,9 @@
     <string name="theme_liquid_bar_summary">在任何底欄樣式上額外開啟真正的液態玻璃</string>
     <string name="dl_job_title">下載任務</string>
     <string name="dl_server_offline">伺服器未啟動</string>
+    <string name="section_sponsor">贊助</string>
+    <string name="about_sponsor">贊助支持</string>
+    <string name="about_sponsor_summary">點擊查看微信讚賞碼</string>
+    <string name="about_sponsor_dialog_title">贊助作者</string>
+    <string name="btn_close">關閉</string>
 </resources>

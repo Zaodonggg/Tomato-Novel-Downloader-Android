@@ -19,9 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,7 +53,6 @@ fun HistoryScreen(
     onBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val haptic = LocalHapticFeedback.current
     var entries by remember { mutableStateOf(History.list(ctx)) }
     var menuEntryId by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<HistoryEntry?>(null) }
@@ -135,7 +132,6 @@ fun HistoryScreen(
                                 pressFeedbackType = PressFeedbackType.Sink,
                                 holdDownState = menuOpen,
                                 onLongPress = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     menuEntryId = entry.id
                                 },
                             ) {

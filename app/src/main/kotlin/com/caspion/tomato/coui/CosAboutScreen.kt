@@ -72,6 +72,7 @@ fun CosAboutScreen(
     var progress by remember { mutableStateOf<Float?>(null) }
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var showSponsorDialog by remember { mutableStateOf(false) }
     var lastRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
 
     fun checkUpdate(showDialog: Boolean) {
@@ -153,6 +154,10 @@ fun CosAboutScreen(
                         directUpdate(forceDownload = true)
                     }
                 },
+            )
+            CosSponsorDialog(
+                show = showSponsorDialog,
+                onDismiss = { showSponsorDialog = false },
             )
         },
     ) {
@@ -337,6 +342,26 @@ fun CosAboutScreen(
             }
         }
 
+        item(key = "sponsor") {
+            PreferenceCategory(title = stringResource(R.string.section_sponsor))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+            ) {
+                CardListGroup {
+                    item {
+                        ArrowPreference(
+                            title = stringResource(R.string.about_sponsor),
+                            summary = stringResource(R.string.about_sponsor_summary),
+                            onClick = { showSponsorDialog = true },
+                        )
+                    }
+                }
+            }
+        }
+
         item(key = "project") {
             PreferenceCategory(title = stringResource(R.string.section_project))
             Card(
@@ -430,6 +455,49 @@ fun CosUpdateInfoDialog(
                 recommended = true,
             ) {
                 if (!downloading) onDownload()
+            },
+        )
+    }
+}
+
+@Composable
+fun CosSponsorDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val blur = panelBlur(MaterialBlurDefaults::dialog)
+    OverlayDialog(
+        show = show,
+        title = stringResource(R.string.about_sponsor_dialog_title),
+        backgroundModifier = blur?.backgroundModifier ?: Modifier,
+        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+        materialStroke = blur != null,
+        onDismissRequest = onDismiss,
+        customContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.sponsor_qr),
+                    contentDescription = stringResource(R.string.about_sponsor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp)),
+                    contentScale = ContentScale.FillWidth,
+                )
+            }
+        },
+    ) {
+        DialogButtonBar(
+            negative = null,
+            positive = DialogButtonBarAction(
+                text = stringResource(R.string.btn_close),
+                recommended = true,
+            ) {
+                onDismiss()
             },
         )
     }

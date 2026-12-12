@@ -164,4 +164,9 @@
     <string name="theme_liquid_bar_summary">Use a real liquid-glass bar on top of any style</string>
     <string name="dl_job_title">Download job</string>
     <string name="dl_server_offline">Server is not running</string>
+    <string name="section_sponsor">Sponsor</string>
+    <string name="about_sponsor">Support the author</string>
+    <string name="about_sponsor_summary">Tap to view reward QR code</string>
+    <string name="about_sponsor_dialog_title">Sponsor the Author</string>
+    <string name="btn_close">Close</string>
 </resources>

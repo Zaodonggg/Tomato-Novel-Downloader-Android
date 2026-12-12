@@ -70,6 +70,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
     var lastReleaseInfo by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var showSponsorDialog by remember { mutableStateOf(false) }
     var channel by remember { mutableStateOf(Prefs.updateChannel(ctx)) }
     var statusLine by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
@@ -343,6 +344,23 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
             }
         }
 
+        item { SmallTitle(stringResource(R.string.section_sponsor)) }
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+                insideMargin = PaddingValues(0.dp),
+            ) {
+                ArrowPreference(
+                    title = stringResource(R.string.about_sponsor),
+                    summary = stringResource(R.string.about_sponsor_summary),
+                    onClick = { showSponsorDialog = true },
+                )
+            }
+        }
+
         item { SmallTitle(stringResource(R.string.section_project)) }
         item {
             Card(
@@ -393,6 +411,33 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                 directUpdate(forceDownload = true)
             },
         )
+    }
+
+    OverlayDialog(
+        show = showSponsorDialog,
+        title = stringResource(R.string.about_sponsor_dialog_title),
+        onDismissRequest = { showSponsorDialog = false },
+        renderInRootScaffold = true,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.sponsor_qr),
+                contentDescription = stringResource(R.string.about_sponsor),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.FillWidth,
+            )
+            Spacer(Modifier.height(16.dp))
+            TextButton(
+                text = stringResource(R.string.btn_close),
+                onClick = { showSponsorDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
