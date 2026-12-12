@@ -202,6 +202,7 @@ fun HistoryScreen(
 @Composable
 private fun DeleteDialog(
     show: Boolean,
+    barStyle: Int = 0,
     entry: HistoryEntry?,
     onDismiss: () -> Unit,
     onDeletePrivate: () -> Unit,
@@ -214,6 +215,7 @@ private fun DeleteDialog(
         summary = entry?.title.orEmpty(),
         onDismissRequest = onDismiss,
         renderInRootScaffold = true,
+        motion = if (barStyle == 2) top.yukonga.miuix.kmp.layout.DialogMotion.Glass else top.yukonga.miuix.kmp.layout.DialogMotion.Default,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),

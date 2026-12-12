@@ -46,6 +46,7 @@ fun MiuixPageScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     backdrop: com.kyant.backdrop.Backdrop? = null,
+    overlays: @Composable (top.yukonga.miuix.kmp.blur.Backdrop?) -> Unit = {},
     content: @Composable (scrollBehavior: ScrollBehavior, contentPadding: PaddingValues) -> Unit,
 ) {
     val scrollBehavior = top.yukonga.miuix.kmp.basic.MiuixScrollBehavior()
@@ -119,6 +120,7 @@ fun MiuixPageScaffold(
                     bottom = padding.calculateBottomPadding() + 16.dp,
                 ),
             )
+            overlays(pageBackdrop)
         }
     }
 }
