@@ -540,27 +540,33 @@ private fun TomatoApp(
             stringResource(R.string.tab_downloader),
             stringResource(R.string.tab_about),
         )
-        // COUI 17 浮動膠囊底欄：由組件內部彈簧控制 visible，不套外層 AnimatedVisibility 以保持膠囊陰影完整
+        // COUI 17 浮動膠囊底欄：由組件內部彈簧控制 visible，不套外層 AnimatedVisibility 以保持膠囊陰影完整；
+        // LocalMaterialBackdrop 僅在底欄外層提供，絕不可包到 Scaffold/content 內以免自採樣造成 RenderNode 遞迴閃退
         if (!liquidBar && barStyle == 3) {
-            io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
-                visible = !onSubPage,
-                materialEffect = true,
+            val materialProvider = com.caspion.tomato.coui.rememberMaterialBackdropProvider(cosBackdrop)
+            androidx.compose.runtime.CompositionLocalProvider(
+                io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop provides materialProvider,
             ) {
-                Tab.entries.forEachIndexed { index, item ->
-                    val isSelected = tab == item
-                    io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
-                        selected = isSelected,
-                        onClick = {
-                            tab = item
-                            scope.launch { pagerState.animateScrollToPage(item.ordinal) }
-                        },
-                        icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
-                        label = labels[index],
-                        colors = io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults.itemColors(
-                            selectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelPrimary,
-                            unselectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelSecondary,
-                        ),
-                    )
+                io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
+                    visible = !onSubPage,
+                    materialEffect = true,
+                ) {
+                    Tab.entries.forEachIndexed { index, item ->
+                        val isSelected = tab == item
+                        io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
+                            selected = isSelected,
+                            onClick = {
+                                tab = item
+                                scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                            },
+                            icon = if (isSelected) filledIcons[index] else outlinedIcons[index],
+                            label = labels[index],
+                            colors = io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults.itemColors(
+                                selectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelPrimary,
+                                unselectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelSecondary,
+                            ),
+                        )
+                    }
                 }
             }
         } else {
@@ -1074,23 +1080,16 @@ private fun TomatoApp(
         }
     }
 
-    // COS 模式使用 COUI 根 Scaffold，確保所有 OverlayDialog / ListDialog 都在 FloatingNavigationBar 上層繪製
+    // COS 模式使用 COUI 根 Scaffold，確保所有 OverlayDialog / ListDialog 都在 FloatingNavigationBar 上層繪製；
+    // 嚴禁在 Scaffold 外層提供 LocalMaterialBackdrop 或 LocalPageBackdrop，避免被記錄層內的按鈕自採樣
     if (barStyle == 3) {
         com.caspion.tomato.coui.CosTheme {
-            val materialProvider = com.caspion.tomato.coui.rememberMaterialBackdropProvider(cosBackdrop)
-            val popupBlur = com.caspion.tomato.coui.rememberPopupMaterialBlur(cosBackdrop)
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.caspion.tomato.coui.LocalPageBackdrop provides cosBackdrop,
-                io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop provides materialProvider,
-                io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur provides popupBlur,
-            ) {
-                io.github.suqi8.coui.kmp.basic.Scaffold(
-                    containerColor = Color.Transparent,
-                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-                    bottomBar = bottomBarContent,
-                    content = scaffoldBody,
-                )
-            }
+            io.github.suqi8.coui.kmp.basic.Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+                bottomBar = bottomBarContent,
+                content = scaffoldBody,
+            )
         }
     } else {
         Scaffold(
