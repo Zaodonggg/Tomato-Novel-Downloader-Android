@@ -76,6 +76,7 @@ fun MiuixPageScaffold(
                                     Symbol(
                                         symbol = MiuixIcons.Symbol.ChevronBackward,
                                         contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.onBackground,
                                         modifier = Modifier.size(28.dp),
                                     )
                                 }

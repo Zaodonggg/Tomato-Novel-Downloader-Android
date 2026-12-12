@@ -35,13 +35,9 @@ import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -157,27 +153,8 @@ fun HistoryScreen(
                             ) {
                                 ListPopupColumn {
                                     val items = listOf(
-                                        DropdownItem(
-                                            text = stringResource(R.string.history_share),
-                                            icon = { m ->
-                                                Symbol(
-                                                    symbol = MiuixIcons.Symbol.Share,
-                                                    contentDescription = null,
-                                                    modifier = m,
-                                                )
-                                            },
-                                        ),
-                                        DropdownItem(
-                                            text = stringResource(R.string.history_delete),
-                                            icon = { m ->
-                                                Symbol(
-                                                    symbol = MiuixIcons.Symbol.Delete,
-                                                    contentDescription = null,
-                                                    tint = MiuixTheme.colorScheme.error,
-                                                    modifier = m,
-                                                )
-                                            },
-                                        ),
+                                        DropdownItem(text = stringResource(R.string.history_share)),
+                                        DropdownItem(text = stringResource(R.string.history_delete)),
                                     )
                                     items.forEachIndexed { index, item ->
                                         DropdownImpl(

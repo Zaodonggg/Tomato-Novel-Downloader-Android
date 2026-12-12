@@ -329,6 +329,7 @@ fun DownloaderTab(
                     Symbol(
                         symbol = MiuixIcons.Symbol.Recent,
                         contentDescription = stringResource(R.string.history_title),
+                        tint = MiuixTheme.colorScheme.onBackground,
                         modifier = Modifier.size(28.dp),
                     )
                 }
