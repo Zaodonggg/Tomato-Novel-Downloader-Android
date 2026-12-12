@@ -522,10 +522,13 @@ private fun TomatoApp(
     }
 
     val bottomBarContent: @Composable () -> Unit = {
-        // 底欄圖標：Miuix / COUI 原始圖標（幾何未改）
-        val miuixIcons = listOf(NavIconsOriginal.miuixHome, NavIconsOriginal.miuixDownload, NavIconsOriginal.miuixSettings)
-        val couiIcons = listOf(NavIconsOriginal.couiHome, NavIconsOriginal.couiDownload, NavIconsOriginal.couiSettings)
-        val icons = if (barStyle == 3) couiIcons else miuixIcons
+        // 底欄圖標：使用者提供的 Miuix / COUI 原始圖標（鏤空 = 未選中、實心 = 選中）
+        val miuixOff = listOf(NavIconsOriginal.miuixHomeOff, NavIconsOriginal.miuixDownloadOff, NavIconsOriginal.miuixSettingsOff)
+        val miuixOn = listOf(NavIconsOriginal.miuixHomeOn, NavIconsOriginal.miuixDownloadOn, NavIconsOriginal.miuixSettingsOn)
+        val couiOff = listOf(NavIconsOriginal.couiHomeOff, NavIconsOriginal.couiDownloadOff, NavIconsOriginal.couiSettingsOff)
+        val couiOn = listOf(NavIconsOriginal.couiHomeOn, NavIconsOriginal.couiDownloadOn, NavIconsOriginal.couiSettingsOn)
+        val offIcons = if (barStyle == 3) couiOff else miuixOff
+        val onIcons = if (barStyle == 3) couiOn else miuixOn
         val labels = listOf(
             stringResource(R.string.tab_home),
             stringResource(R.string.tab_downloader),
@@ -550,7 +553,7 @@ private fun TomatoApp(
                                 tab = item
                                 scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                             },
-                            icon = icons[index],
+                            icon = if (isSelected) onIcons[index] else offIcons[index],
                             label = labels[index],
                             colors = io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults.itemColors(
                                 selectedColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.labelPrimary,
@@ -588,7 +591,7 @@ private fun TomatoApp(
                                 }) {
                                     val contentColor = if (isDark) Color.White else Color.Black
                                     top.yukonga.miuix.kmp.basic.Icon(
-                                        imageVector = icons[index],
+                                        imageVector = if (isSelected) onIcons[index] else offIcons[index],
                                         contentDescription = null,
                                         tint = contentColor,
                                         modifier = Modifier.size(28.dp),
@@ -612,7 +615,7 @@ private fun TomatoApp(
                                         tab = item
                                         scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                     },
-                                    icon = icons[index],
+                                    icon = if (isSelected) onIcons[index] else offIcons[index],
                                     label = labels[index],
                                 )
                             }
@@ -631,7 +634,7 @@ private fun TomatoApp(
                                         tab = item
                                         scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                     },
-                                    icon = icons[index],
+                                    icon = if (isSelected) onIcons[index] else offIcons[index],
                                     label = labels[index],
                                 )
                             }
@@ -642,7 +645,7 @@ private fun TomatoApp(
                             modifier = Modifier.padding(horizontal = 48.dp),
                             items = Tab.entries.mapIndexed { index, item ->
                                 GlassNavigationItem(
-                                    icon = icons[index],
+                                    icon = if (tab == item) onIcons[index] else offIcons[index],
                                     label = labels[index],
                                 )
                             },
