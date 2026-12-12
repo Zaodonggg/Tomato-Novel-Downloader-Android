@@ -389,7 +389,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                 }
             }
 
-            if (results.isEmpty()) {
+            if (!searchState.isResultsVisible && results.isEmpty()) {
                 if (searched && !searching) {
                     item(key = "empty") {
                         EmptyState(
@@ -400,7 +400,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                         )
                     }
                 }
-            } else {
+            } else if (!searchState.isResultsVisible) {
                 item(key = "results_title") {
                     PreferenceCategory(title = stringResource(R.string.dl_results))
                 }
