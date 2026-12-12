@@ -92,7 +92,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     newer -> ctx.getString(R.string.about_update_available, info.tag)
                     else -> ctx.getString(R.string.about_up_to_date)
                 }
-                if (showDialog && newer) showUpdateDialog = true
+                if (showDialog && info != null) showUpdateDialog = true
             } catch (t: Throwable) {
                 statusLine = ctx.getString(R.string.about_check_failed)
             } finally {
@@ -101,7 +101,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
         }
     }
 
-    fun directUpdate() {
+    fun directUpdate(forceDownload: Boolean = false) {
         if (downloading) return
         scope.launch {
             downloading = true
@@ -115,7 +115,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     return@launch
                 }
                 // 已經是最新版就不下載
-                if (!isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))) {
+                if (!forceDownload && !isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))) {
                     statusLine = ctx.getString(R.string.about_up_to_date)
                     return@launch
                 }
@@ -154,7 +154,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
         modifier = Modifier.fillMaxSize().miuixPageScroll(scrollBehavior),
         contentPadding = PaddingValues(
             top = pagePadding.calculateTopPadding(),
-            bottom = pagePadding.calculateBottomPadding(),
+            bottom = pagePadding.calculateBottomPadding() + 80.dp,
         ),
     ) {
         // App 圖示 + 名稱 + 版本
@@ -288,6 +288,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     title = stringResource(R.string.about_check_update),
                     summary = when {
                         checking -> stringResource(R.string.about_checking)
+                        statusLine != null -> statusLine
                         else -> stringResource(R.string.about_check_update_summary)
                     },
                     onClick = { checkUpdate(showDialog = true) },
@@ -314,67 +315,31 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { openUrl(ctx, AppInfo.profileUrl) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Avatar(
-                        ctx = ctx,
-                        url = AppInfo.avatarUrl,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape),
-                    )
-                    Spacer(Modifier.size(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Caspion",
-                            style = MiuixTheme.textStyles.body1,
-                            fontWeight = FontWeight.Medium,
+                ArrowPreference(
+                    title = "Caspion",
+                    summary = "@${AppInfo.GITHUB_USER}",
+                    startAction = {
+                        Avatar(
+                            ctx = ctx,
+                            url = AppInfo.avatarUrl,
+                            modifier = Modifier.size(40.dp).clip(CircleShape),
                         )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "@${AppInfo.GITHUB_USER}",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = hintColor,
+                    },
+                    onClick = { openUrl(ctx, AppInfo.profileUrl) },
+                )
+                ArrowPreference(
+                    title = "Caspion",
+                    summary = stringResource(R.string.about_coolapk),
+                    startAction = {
+                        Image(
+                            painter = painterResource(R.drawable.coolapk_avatar),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop,
                         )
-                    }
-                    ChevronMark()
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { openUrl(ctx, AppInfo.COOLAPK_URL) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.coolapk_avatar),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                    )
-                    Spacer(Modifier.size(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Caspion",
-                            style = MiuixTheme.textStyles.body1,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.about_coolapk),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = hintColor,
-                        )
-                    }
-                    ChevronMark()
-                }
+                    },
+                    onClick = { openUrl(ctx, AppInfo.COOLAPK_URL) },
+                )
             }
         }
 
@@ -425,7 +390,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
             onDismiss = { showUpdateDialog = false },
             onDownload = {
                 showUpdateDialog = false
-                directUpdate()
+                directUpdate(forceDownload = true)
             },
         )
     }
@@ -715,15 +680,6 @@ object Updater {
 }
 
 /** 與首頁列尾一致的箭頭 */
-@Composable
-private fun ChevronMark() {
-    top.yukonga.miuix.kmp.symbol.Symbol(
-        symbol = MiuixIcons.Symbol.ChevronForward,
-        contentDescription = null,
-        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = Modifier.size(16.dp),
-    )
-}
 
 
 /**
@@ -731,7 +687,7 @@ private fun ChevronMark() {
  * 已是最新則安靜略過。
  */
 @Composable
-fun AutoUpdateDialog(ctx: Context) {
+fun AutoUpdateDialog(ctx: Context, isCos: Boolean = false) {
     val scope = rememberCoroutineScope()
     var info by remember { mutableStateOf<ReleaseInfo?>(null) }
     var downloading by remember { mutableStateOf(false) }
@@ -750,6 +706,27 @@ fun AutoUpdateDialog(ctx: Context) {
 
     val update = info
     if (update != null) {
+        if (isCos) {
+            com.caspion.tomato.coui.CosTheme {
+                com.caspion.tomato.coui.CosUpdateInfoDialog(
+                    show = true,
+                    info = update,
+                    downloading = downloading,
+                    onDismiss = { if (!downloading) info = null },
+                    onDownload = {
+                        val url = update.apkUrl
+                        if (!downloading && url != null) {
+                            scope.launch {
+                                downloading = true
+                                performUpdateDownload(ctx, url)
+                                downloading = false
+                                info = null
+                            }
+                        }
+                    },
+                )
+            }
+        } else {
         UpdateInfoDialog(
             info = update,
             show = true,
@@ -767,5 +744,6 @@ fun AutoUpdateDialog(ctx: Context) {
                 }
             },
         )
+        }
     }
 }

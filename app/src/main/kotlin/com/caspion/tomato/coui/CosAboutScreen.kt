@@ -1,13 +1,18 @@
 package com.caspion.tomato.coui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -41,6 +47,7 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.preference.AppInfoPreference
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
@@ -60,6 +67,7 @@ fun CosAboutScreen(
     var statusLine by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Float?>(null) }
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var lastRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
@@ -71,12 +79,14 @@ fun CosAboutScreen(
             statusLine = runCatching {
                 val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
+                if (info != null) {
+                    lastRelease = info
+                }
                 val newer = info != null && isNewerRelease(
                     info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx),
                 )
-                if (newer) {
-                    lastRelease = info
-                    if (showDialog) showUpdateDialog = true
+                if (showDialog && info != null) {
+                    showUpdateDialog = true
                 }
                 when {
                     info == null -> ctx.getString(R.string.about_no_release)
@@ -88,26 +98,36 @@ fun CosAboutScreen(
         }
     }
 
-    fun directUpdate() {
+    fun directUpdate(forceDownload: Boolean = false) {
         if (downloading) return
         scope.launch {
             downloading = true
+            progress = null
             statusLine = null
-            val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
-            release = info
-            if (info == null) {
-                statusLine = ctx.getString(R.string.about_no_release)
+            try {
+                val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
+                release = info
+                if (info == null) {
+                    statusLine = ctx.getString(R.string.about_no_release)
+                    return@launch
+                }
+                lastRelease = info
+                val newer = isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))
+                if (!forceDownload && !newer) {
+                    statusLine = ctx.getString(R.string.about_up_to_date)
+                    return@launch
+                }
+                val url = info.apkUrl
+                if (url.isNullOrBlank()) {
+                    statusLine = ctx.getString(R.string.about_no_release)
+                    return@launch
+                }
+                val ok = performUpdateDownload(ctx, url) { p -> progress = p }
+                statusLine = ctx.getString(if (ok) R.string.about_install_started else R.string.about_install_failed)
+            } finally {
                 downloading = false
-                return@launch
+                progress = null
             }
-            if (!isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))) {
-                statusLine = ctx.getString(R.string.about_up_to_date)
-                downloading = false
-                return@launch
-            }
-            val ok = info.apkUrl?.let { performUpdateDownload(ctx, it) } ?: false
-            statusLine = ctx.getString(if (ok) R.string.about_install_started else R.string.about_install_failed)
-            downloading = false
         }
     }
 
@@ -119,65 +139,44 @@ fun CosAboutScreen(
         wide = isWideWindow(),
         overlays = {
             val dialogInfo = release ?: lastRelease
-            if (dialogInfo != null) {
-                CosUpdateInfoDialog(
-                    show = showUpdateDialog,
-                    info = dialogInfo,
-                    downloading = downloading,
-                    onDismiss = { if (!downloading) showUpdateDialog = false },
-                    onDownload = {
-                        if (!downloading) {
-                            val url = dialogInfo.apkUrl
-                            if (url != null) {
-                                scope.launch {
-                                    downloading = true
-                                    performUpdateDownload(ctx, url)
-                                    downloading = false
-                                    showUpdateDialog = false
-                                }
-                            }
-                        }
-                    },
-                )
-            }
+            CosUpdateInfoDialog(
+                show = showUpdateDialog && dialogInfo != null,
+                info = dialogInfo,
+                downloading = downloading,
+                onDismiss = { if (!downloading) showUpdateDialog = false },
+                onDownload = {
+                    val target = dialogInfo
+                    if (!downloading && target != null) {
+                        showUpdateDialog = false
+                        directUpdate(forceDownload = true)
+                    }
+                },
+            )
         },
     ) {
-        item(key = "app_info") {
-            Card(
+        item(key = "app_header") {
+            AppInfoPreference(
+                appName = stringResource(R.string.app_name),
+                appVersion = AppInfo.version(ctx),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-            ) {
-                CardListGroup {
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 20.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = COUITheme.textStyles.headlineXS,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = AppInfo.version(ctx),
-                                style = COUITheme.textStyles.bodyS,
-                                color = COUITheme.colorScheme.labelSecondary,
-                            )
-                            statusLine?.let {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = it,
-                                    style = COUITheme.textStyles.bodyS,
-                                    color = COUITheme.colorScheme.labelSecondary,
-                                )
-                            }
-                        }
+                    .padding(bottom = 8.dp),
+                icon = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(COUITheme.colorScheme.cardBackground),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(R.mipmap.ic_launcher_foreground),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
-                }
-            }
+                },
+            )
         }
 
         item(key = "theme") {
@@ -262,6 +261,7 @@ fun CosAboutScreen(
                             onSelectedIndexChange = { index ->
                                 channel = if (index == 1) "canary" else "release"
                                 Prefs.setUpdateChannel(ctx, channel)
+                                release = null
                                 statusLine = null
                             },
                         )
@@ -271,16 +271,22 @@ fun CosAboutScreen(
                             title = stringResource(R.string.about_check_update),
                             summary = when {
                                 checking -> stringResource(R.string.about_checking)
+                                statusLine != null -> statusLine
                                 else -> stringResource(R.string.about_check_update_summary)
                             },
-                            onClick = { checkUpdate(true) },
+                            onClick = { checkUpdate(showDialog = true) },
                         )
                     }
                     item {
                         ArrowPreference(
                             title = stringResource(R.string.about_direct_update),
-                            summary = stringResource(R.string.about_direct_update_summary),
-                            onClick = { directUpdate() },
+                            summary = when {
+                                downloading -> progress?.let {
+                                    stringResource(R.string.about_downloading, (it * 100).toInt())
+                                } ?: stringResource(R.string.about_downloading, 0)
+                                else -> stringResource(R.string.about_direct_update_summary)
+                            },
+                            onClick = { directUpdate(forceDownload = false) },
                         )
                     }
                 }
@@ -304,7 +310,7 @@ fun CosAboutScreen(
                                 Avatar(
                                     ctx = ctx,
                                     url = AppInfo.avatarUrl,
-                                    modifier = Modifier.size(40.dp).clip(CircleShape),
+                                    modifier = Modifier.size(36.dp).clip(CircleShape),
                                 )
                             },
                             onClick = { openUrl(ctx, AppInfo.profileUrl) },
@@ -318,7 +324,7 @@ fun CosAboutScreen(
                                 Image(
                                     painter = painterResource(R.drawable.coolapk_avatar),
                                     contentDescription = null,
-                                    modifier = Modifier.size(40.dp).clip(CircleShape),
+                                    modifier = Modifier.size(36.dp).clip(CircleShape),
                                     contentScale = ContentScale.Crop,
                                 )
                             },
@@ -348,13 +354,17 @@ fun CosAboutScreen(
                 }
             }
         }
+
+        item(key = "bottom_bar_clearance") {
+            Spacer(Modifier.height(72.dp))
+        }
     }
 }
 
 @Composable
-private fun CosUpdateInfoDialog(
+fun CosUpdateInfoDialog(
     show: Boolean,
-    info: ReleaseInfo,
+    info: ReleaseInfo?,
     downloading: Boolean,
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
@@ -369,42 +379,55 @@ private fun CosUpdateInfoDialog(
         materialStroke = blur != null,
         onDismissRequest = { if (!downloading) onDismiss() },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            Text(
-                text = stringResource(R.string.about_current_version, AppInfo.version(ctx)),
-                style = COUITheme.textStyles.bodyM,
-            )
-            Text(
-                text = stringResource(R.string.about_latest_version, info.tag),
-                style = COUITheme.textStyles.bodyM,
-            )
-            val lines = changelogLines(info.body)
-            if (lines.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    text = stringResource(R.string.about_changelog),
+                    text = stringResource(R.string.about_current_version, AppInfo.version(ctx)),
                     style = COUITheme.textStyles.bodyM,
-                    fontWeight = FontWeight.Medium,
+                    color = COUITheme.colorScheme.labelPrimary,
                 )
-                lines.forEach { line ->
+                Text(
+                    text = stringResource(R.string.about_latest_version, info?.tag.orEmpty()),
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelPrimary,
+                )
+                val lines = changelogLines(info?.body.orEmpty())
+                if (lines.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "•  $line",
-                        style = COUITheme.textStyles.bodyS,
-                        color = COUITheme.colorScheme.labelSecondary,
+                        text = stringResource(R.string.about_changelog),
+                        style = COUITheme.textStyles.bodyM,
+                        color = COUITheme.colorScheme.labelPrimary,
+                        fontWeight = FontWeight.Medium,
                     )
+                    Spacer(Modifier.height(2.dp))
+                    lines.forEach { line ->
+                        Text(
+                            text = "•  $line",
+                            style = COUITheme.textStyles.bodyS,
+                            color = COUITheme.colorScheme.labelSecondary,
+                        )
+                    }
                 }
             }
+            Spacer(Modifier.height(16.dp))
+            DialogButtonBar(
+                negative = DialogButtonBarAction(stringResource(R.string.btn_cancel)) {
+                    if (!downloading) onDismiss()
+                },
+                positive = DialogButtonBarAction(
+                    text = stringResource(R.string.dl_download),
+                    enabled = !downloading && !info?.apkUrl.isNullOrBlank(),
+                    recommended = true,
+                ) {
+                    if (!downloading) onDownload()
+                },
+            )
         }
-        DialogButtonBar(
-            negative = DialogButtonBarAction(stringResource(R.string.btn_cancel)) {
-                if (!downloading) onDismiss()
-            },
-            positive = DialogButtonBarAction(
-                text = stringResource(R.string.dl_download),
-                recommended = true,
-            ) {
-                if (!downloading) onDownload()
-            },
-        )
     }
 }

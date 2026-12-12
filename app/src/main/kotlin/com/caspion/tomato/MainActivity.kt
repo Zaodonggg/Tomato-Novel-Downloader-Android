@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.RectangleShape
 import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.layerBackdrop as couiLayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -494,7 +495,7 @@ private fun TomatoApp(
         return
     }
 
-    AutoUpdateDialog(ctx)
+    AutoUpdateDialog(ctx, isCos = barStyle == 3)
 
     val pagerState = rememberPagerState(initialPage = tab.ordinal) { Tab.entries.size }
     LaunchedEffect(pagerState) {
@@ -528,145 +529,138 @@ private fun TomatoApp(
 
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     val liquidBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    val cosBgColor = if (isDark) Color.Black else Color(0xFFF5F5F5)
+    val cosBackdrop = io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop {
+        drawRect(cosBgColor)
+        drawContent()
+    }
 
     Scaffold(
         bottomBar = {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !onSubPage,
-                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
-                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it },
-            ) {
-                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
-                    val icons = listOf(
-                        MiuixIcons.Symbol.HomeScreen.toImageVector(),
-                        MiuixIcons.Symbol.Download.toImageVector(),
-                        MiuixIcons.Symbol.Settings.toImageVector(),
-                    )
-                    val labels = listOf(
-                        stringResource(R.string.tab_home),
-                        stringResource(R.string.tab_downloader),
-                        stringResource(R.string.tab_about),
-                    )
-                    if (liquidBar) {
-                        LiquidBottomTabs(
-                            selectedTabIndex = { tab.ordinal },
-                            onTabSelected = { index ->
-                                tab = Tab.entries[index]
-                                scope.launch { pagerState.animateScrollToPage(index) }
-                            },
-                            backdrop = liquidBackdrop,
-                            tabsCount = Tab.entries.size,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 16.dp),
+            val icons = listOf(
+                MiuixIcons.Symbol.HomeScreen.toImageVector(),
+                MiuixIcons.Symbol.Download.toImageVector(),
+                MiuixIcons.Symbol.Settings.toImageVector(),
+            )
+            val labels = listOf(
+                stringResource(R.string.tab_home),
+                stringResource(R.string.tab_downloader),
+                stringResource(R.string.tab_about),
+            )
+            // COUI 17 浮動膠囊底欄：由組件內部彈簧控制 visible，不套外層 AnimatedVisibility 以保持膠囊陰影完整
+            if (!liquidBar && barStyle == 3) {
+                com.caspion.tomato.coui.CosTheme {
+                    val materialProvider = com.caspion.tomato.coui.rememberMaterialBackdropProvider(cosBackdrop)
+                    val cosIcons = listOf(COUIIcons.Home, COUIIcons.Download, COUIIcons.Settings)
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.caspion.tomato.coui.LocalPageBackdrop provides cosBackdrop,
+                        io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop provides materialProvider,
+                    ) {
+                        io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
+                            visible = !onSubPage,
+                            materialEffect = true,
                         ) {
                             Tab.entries.forEachIndexed { index, item ->
-                                LiquidBottomTab(onClick = {
-                                    tab = item
+                                io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
+                                    selected = tab == item,
+                                    onClick = {
+                                        tab = item
+                                        scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                                    },
+                                    icon = cosIcons[index],
+                                    label = labels[index],
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !onSubPage,
+                    enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
+                    exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it },
+                ) {
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
+                        if (liquidBar) {
+                            LiquidBottomTabs(
+                                selectedTabIndex = { tab.ordinal },
+                                onTabSelected = { index ->
+                                    tab = Tab.entries[index]
                                     scope.launch { pagerState.animateScrollToPage(index) }
-                                }) {
-                                    val contentColor = if (isDark) Color.White else Color.Black
-                                    top.yukonga.miuix.kmp.basic.Icon(
-                                        imageVector = icons[index],
-                                        contentDescription = null,
-                                        tint = contentColor,
-                                        modifier = Modifier.size(28.dp),
-                                    )
-                                    Text(
-                                        text = labels[index],
-                                        style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
-                                        color = contentColor,
-                                    )
-                                }
-                            }
-                        }
-                    } else when (barStyle) {
-                        // 0 預設：不透明標準底欄
-                        0 -> NavigationBar {
-                            Tab.entries.forEachIndexed { index, item ->
-                                NavigationBarItem(
-                                    selected = tab == item,
-                                    onClick = {
-                                        tab = item
-                                        scope.launch { pagerState.animateScrollToPage(item.ordinal) }
-                                    },
-                                    icon = icons[index],
-                                    label = labels[index],
-                                )
-                            }
-                        }
-
-                        // 1 OS3：半透明 + 背景模糊
-                        1 -> NavigationBar(
-                            color = Color.Transparent,
-                            modifier = Modifier.textureBlur(backdrop, RectangleShape),
-                        ) {
-                            Tab.entries.forEachIndexed { index, item ->
-                                NavigationBarItem(
-                                    selected = tab == item,
-                                    onClick = {
-                                        tab = item
-                                        scope.launch { pagerState.animateScrollToPage(item.ordinal) }
-                                    },
-                                    icon = icons[index],
-                                    label = labels[index],
-                                )
-                            }
-                        }
-
-                        // 2 OS4：Miuix 玻璃底欄
-                        2 -> GlassNavigationBar(
-                            modifier = Modifier.padding(horizontal = 48.dp),
-                            items = icons.indices.map { index ->
-                                GlassNavigationItem(icon = icons[index], label = labels[index])
-                            },
-                            selectedIndex = tab.ordinal,
-                            onSelect = { index ->
-                                tab = Tab.entries[index]
-                                scope.launch { pagerState.animateScrollToPage(index) }
-                            },
-                            backdrop = backdrop,
-                        )
-
-                        // 3 COS：COUI 浮動膠囊底欄
-                        else -> io.github.suqi8.coui.kmp.theme.COUITheme(
-                            controller = remember(isDark) {
-                                io.github.suqi8.coui.kmp.theme.ThemeController(
-                                    if (isDark) {
-                                        io.github.suqi8.coui.kmp.theme.ColorSchemeMode.Dark
-                                    } else {
-                                        io.github.suqi8.coui.kmp.theme.ColorSchemeMode.Light
-                                    },
-                                )
-                            },
-                        ) {
-                            val cosIcons = listOf(COUIIcons.Home, COUIIcons.Download, COUIIcons.Settings)
-                            val cosIconsOutline = listOf(
-                                MiuixIcons.Symbol.HomeScreen.toImageVector(),
-                                MiuixIcons.Symbol.Download.toImageVector(),
-                                MiuixIcons.Symbol.Settings.toImageVector(),
-                            )
-                            io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
-                                visible = !onSubPage,
-                                modifier = Modifier.padding(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 8.dp,
-                                    bottom = 8.dp,
-                                ),
+                                },
+                                backdrop = liquidBackdrop,
+                                tabsCount = Tab.entries.size,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 16.dp),
                             ) {
                                 Tab.entries.forEachIndexed { index, item ->
-                                    io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
+                                    LiquidBottomTab(onClick = {
+                                        tab = item
+                                        scope.launch { pagerState.animateScrollToPage(index) }
+                                    }) {
+                                        val contentColor = if (isDark) Color.White else Color.Black
+                                        top.yukonga.miuix.kmp.basic.Icon(
+                                            imageVector = icons[index],
+                                            contentDescription = null,
+                                            tint = contentColor,
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                        Text(
+                                            text = labels[index],
+                                            style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                                            color = contentColor,
+                                        )
+                                    }
+                                }
+                            }
+                        } else when (barStyle) {
+                            // 0 預設：不透明標準底欄
+                            0 -> NavigationBar {
+                                Tab.entries.forEachIndexed { index, item ->
+                                    NavigationBarItem(
                                         selected = tab == item,
                                         onClick = {
                                             tab = item
                                             scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                         },
-                                        icon = if (tab == item) cosIcons[index] else cosIconsOutline[index],
+                                        icon = icons[index],
                                         label = labels[index],
                                     )
                                 }
                             }
+
+                            // 1 OS3：半透明 + 背景模糊
+                            1 -> NavigationBar(
+                                color = Color.Transparent,
+                                modifier = Modifier.textureBlur(backdrop, RectangleShape),
+                            ) {
+                                Tab.entries.forEachIndexed { index, item ->
+                                    NavigationBarItem(
+                                        selected = tab == item,
+                                        onClick = {
+                                            tab = item
+                                            scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                                        },
+                                        icon = icons[index],
+                                        label = labels[index],
+                                    )
+                                }
+                            }
+
+                            // 2 OS4：Miuix 玻璃底欄
+                            else -> GlassNavigationBar(
+                                modifier = Modifier.padding(horizontal = 48.dp),
+                                items = icons.indices.map { index ->
+                                    GlassNavigationItem(icon = icons[index], label = labels[index])
+                                },
+                                selectedIndex = tab.ordinal,
+                                onSelect = { index ->
+                                    tab = Tab.entries[index]
+                                    scope.launch { pagerState.animateScrollToPage(index) }
+                                },
+                                backdrop = backdrop,
+                            )
                         }
                     }
                 }
@@ -680,12 +674,12 @@ private fun TomatoApp(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (liquidBar) {
-                        Modifier
+                    when {
+                        liquidBar -> Modifier
                             .kyantLayerBackdrop(liquidBackdrop)
                             .background(MiuixTheme.colorScheme.surface)
-                    } else {
-                        Modifier.layerBackdrop(backdrop)
+                        barStyle == 3 -> Modifier.couiLayerBackdrop(cosBackdrop)
+                        else -> Modifier.layerBackdrop(backdrop)
                     },
                 ),
         ) {
@@ -825,16 +819,16 @@ private fun TomatoApp(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
                                 insideMargin = PaddingValues(0.dp),
                             ) {
-                                BasicComponent(
+                                ArrowPreference(
                                     title = stringResource(R.string.row_port),
                                     summary = stringResource(R.string.row_port_value, portText),
                                     onClick = { showPortDialog = true },
-                                    endActions = { Chevron() },
                                 )
-                                BasicComponent(
+                                ArrowPreference(
                                     title = stringResource(R.string.row_password),
                                     summary = if (password.isEmpty()) {
                                         stringResource(R.string.password_unset)
@@ -842,7 +836,6 @@ private fun TomatoApp(
                                         stringResource(R.string.password_set)
                                     },
                                     onClick = { showPasswordDialog = true },
-                                    endActions = { Chevron() },
                                 )
                                 OverlayDropdownPreference(
                                     items = listOf(
@@ -869,7 +862,8 @@ private fun TomatoApp(
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
                                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                             ) {
                                 Button(
@@ -1008,6 +1002,7 @@ private fun TomatoApp(
                         HorizontalPager(
                             state = pagerState,
                             modifier = Modifier.fillMaxSize(),
+                            overscrollEffect = null,
                         ) { page ->
                             pageContent(page)
                         }
@@ -1081,16 +1076,6 @@ private fun TomatoApp(
     }
 }
 
-/** 列尾那個「>」箭頭 */
-@Composable
-private fun Chevron() {
-    Symbol(
-        symbol = MiuixIcons.Symbol.ChevronForward,
-        contentDescription = null,
-        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = Modifier.size(16.dp),
-    )
-}
 
 @Composable
 private fun PortDialog(
