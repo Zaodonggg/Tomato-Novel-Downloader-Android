@@ -623,6 +623,11 @@ private fun TomatoApp(
                     },
                 ) {
                     val cosIcons = listOf(COUIIcons.Home, COUIIcons.Download, COUIIcons.Settings)
+                    val cosIconsOutline = listOf(
+                        MiuixIcons.Symbol.HomeScreen.toImageVector(),
+                        MiuixIcons.Symbol.Download.toImageVector(),
+                        MiuixIcons.Symbol.Settings.toImageVector(),
+                    )
                     io.github.suqi8.coui.kmp.basic.FloatingNavigationBar(
                         visible = !onSubPage,
                         modifier = Modifier.padding(
@@ -639,7 +644,7 @@ private fun TomatoApp(
                                     tab = item
                                     scope.launch { pagerState.animateScrollToPage(item.ordinal) }
                                 },
-                                icon = cosIcons[index],
+                                icon = if (tab == item) cosIcons[index] else cosIconsOutline[index],
                                 label = labels[index],
                             )
                         }
