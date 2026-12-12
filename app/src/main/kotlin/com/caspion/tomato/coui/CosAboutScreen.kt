@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -378,11 +380,12 @@ fun CosUpdateInfoDialog(
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
         onDismissRequest = { if (!downloading) onDismiss() },
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        customContent = {
+            val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -415,19 +418,19 @@ fun CosUpdateInfoDialog(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            DialogButtonBar(
-                negative = DialogButtonBarAction(stringResource(R.string.btn_cancel)) {
-                    if (!downloading) onDismiss()
-                },
-                positive = DialogButtonBarAction(
-                    text = stringResource(R.string.dl_download),
-                    enabled = !downloading && !info?.apkUrl.isNullOrBlank(),
-                    recommended = true,
-                ) {
-                    if (!downloading) onDownload()
-                },
-            )
-        }
+        },
+    ) {
+        DialogButtonBar(
+            negative = DialogButtonBarAction(stringResource(R.string.btn_cancel)) {
+                if (!downloading) onDismiss()
+            },
+            positive = DialogButtonBarAction(
+                text = stringResource(R.string.dl_download),
+                enabled = !downloading && !info?.apkUrl.isNullOrBlank(),
+                recommended = true,
+            ) {
+                if (!downloading) onDownload()
+            },
+        )
     }
 }

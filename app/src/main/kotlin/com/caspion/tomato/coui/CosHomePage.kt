@@ -308,8 +308,7 @@ private fun CosPortDialog(
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
         onDismissRequest = onDismiss,
-    ) {
-        Column(Modifier.fillMaxWidth()) {
+        customContent = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 TextField(
                     value = draft,
@@ -328,16 +327,16 @@ private fun CosPortDialog(
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            DialogButtonBar(
-                negative = DialogButtonBarAction(stringResource(R.string.btn_cancel), onClick = onDismiss),
-                positive = DialogButtonBarAction(
-                    text = stringResource(R.string.btn_save),
-                    enabled = issue == null,
-                    recommended = true,
-                ) { onSave(Ports.toInt(draft)) },
-            )
-        }
+        },
+    ) {
+        DialogButtonBar(
+            negative = DialogButtonBarAction(stringResource(R.string.btn_cancel), onClick = onDismiss),
+            positive = DialogButtonBarAction(
+                text = stringResource(R.string.btn_save),
+                enabled = issue == null,
+                recommended = true,
+            ) { onSave(Ports.toInt(draft)) },
+        )
     }
 }
 
@@ -359,8 +358,7 @@ private fun CosPasswordDialog(
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
         onDismissRequest = onDismiss,
-    ) {
-        Column(Modifier.fillMaxWidth()) {
+        customContent = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 TextField(
                     value = draft,
@@ -377,14 +375,14 @@ private fun CosPasswordDialog(
                     color = COUITheme.colorScheme.labelSecondary,
                 )
             }
-            Spacer(Modifier.height(16.dp))
-            DialogButtonBar(
-                negative = DialogButtonBarAction(stringResource(R.string.btn_cancel), onClick = onDismiss),
-                positive = DialogButtonBarAction(stringResource(R.string.btn_save), recommended = true) {
-                    onSave(draft)
-                },
-            )
-        }
+        },
+    ) {
+        DialogButtonBar(
+            negative = DialogButtonBarAction(stringResource(R.string.btn_cancel), onClick = onDismiss),
+            positive = DialogButtonBarAction(stringResource(R.string.btn_save), recommended = true) {
+                onSave(draft)
+            },
+        )
     }
 }
 
@@ -413,8 +411,7 @@ private fun CosDataDirDialog(
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
         onDismissRequest = onDismiss,
-    ) {
-        Column(Modifier.fillMaxWidth()) {
+        customContent = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 TextField(
                     value = draft,
@@ -438,18 +435,18 @@ private fun CosDataDirDialog(
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            DialogButtonBar(
-                negative = DialogButtonBarAction(stringResource(R.string.btn_cancel), onClick = onDismiss),
-                positive = DialogButtonBarAction(stringResource(R.string.btn_save), recommended = true) {
-                    val path = draft.trim()
-                    when {
-                        !path.startsWith("/") -> error = ctx.getString(R.string.dialog_data_error_abs)
-                        !Downloader.ensureWritable(File(path)) -> error = ctx.getString(R.string.dialog_data_error_write)
-                        else -> onSave(path)
-                    }
-                },
-            )
-        }
+        },
+    ) {
+        DialogButtonBar(
+            negative = DialogButtonBarAction(stringResource(R.string.btn_cancel), onClick = onDismiss),
+            positive = DialogButtonBarAction(stringResource(R.string.btn_save), recommended = true) {
+                val path = draft.trim()
+                when {
+                    !path.startsWith("/") -> error = ctx.getString(R.string.dialog_data_error_abs)
+                    !Downloader.ensureWritable(File(path)) -> error = ctx.getString(R.string.dialog_data_error_write)
+                    else -> onSave(path)
+                }
+            },
+        )
     }
 }
