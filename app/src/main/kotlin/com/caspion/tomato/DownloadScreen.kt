@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -52,9 +53,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -309,16 +312,12 @@ fun DownloaderTab(
         onDispose { cleanup() }
     }
 
-    val stateTexts = if (searching) {
-        listOf("", "", stringResource(R.string.dl_searching), "")
-    } else {
-        listOf(
-            stringResource(R.string.refresh_pull),
-            stringResource(R.string.refresh_release),
-            stringResource(R.string.refresh_refreshing),
-            stringResource(R.string.refresh_done),
-        )
-    }
+    val stateTexts = listOf(
+        stringResource(R.string.refresh_pull),
+        stringResource(R.string.refresh_release),
+        stringResource(R.string.refresh_refreshing),
+        stringResource(R.string.refresh_done),
+    )
 
     MiuixPageScaffold(
         title = stringResource(R.string.dl_page_title),
@@ -389,108 +388,120 @@ fun DownloaderTab(
             }
         },
     ) { scrollBehavior, pagePadding ->
-        val listContentPadding = PaddingValues(
-            top = pagePadding.calculateTopPadding() + 8.dp,
-            bottom = pagePadding.calculateBottomPadding() + bottomPadding,
-        )
-        PullToRefresh(
-            isRefreshing = refreshing || searching,
-            onRefresh = { refresh() },
-            refreshTexts = stateTexts,
-            contentPadding = listContentPadding,
-            modifier = Modifier.fillMaxSize(),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = pagePadding.calculateTopPadding() + 8.dp),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .miuixPageScroll(scrollBehavior),
-                contentPadding = listContentPadding,
-            ) {
-                item(key = "search_bar") {
-                    InputField(
-                        query = query,
-                        onQueryChange = { query = it },
-                        onSearch = { doSearch() },
-                        expanded = searchExpanded,
-                        onExpandedChange = { searchExpanded = it },
-                        label = stringResource(R.string.dl_search_hint),
-                        leadingIcon = {
+            InputField(
+                query = query,
+                onQueryChange = { query = it },
+                onSearch = { doSearch() },
+                expanded = searchExpanded,
+                onExpandedChange = { searchExpanded = it },
+                label = stringResource(R.string.dl_search_hint),
+                leadingIcon = {
+                    Symbol(
+                        symbol = MiuixIcons.Symbol.Search,
+                        contentDescription = null,
+                        tint = hintColor,
+                        modifier = Modifier
+                            .padding(start = 16.dp, end = 8.dp)
+                            .size(20.dp),
+                    )
+                },
+                trailingIcon = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(end = 8.dp),
+                    ) {
+                        if (query.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .clickable { query = "" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Symbol(
+                                    symbol = MiuixIcons.Symbol.Close1,
+                                    contentDescription = null,
+                                    tint = hintColor,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .clickable(enabled = query.isNotBlank() && !searching) { doSearch() },
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Symbol(
                                 symbol = MiuixIcons.Symbol.Search,
-                                contentDescription = null,
-                                tint = hintColor,
-                                modifier = Modifier
-                                    .padding(start = 16.dp, end = 8.dp)
-                                    .size(20.dp),
+                                contentDescription = stringResource(R.string.dl_search_btn),
+                                tint = if (query.isBlank()) hintColor else accent,
+                                modifier = Modifier.size(20.dp),
                             )
-                        },
-                        trailingIcon = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(end = 8.dp),
-                            ) {
-                                if (query.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .clickable { query = "" },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Symbol(
-                                            symbol = MiuixIcons.Symbol.Close1,
-                                            contentDescription = null,
-                                            tint = hintColor,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .clickable(enabled = query.isNotBlank() && !searching) { doSearch() },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Symbol(
-                                        symbol = MiuixIcons.Symbol.Search,
-                                        contentDescription = stringResource(R.string.dl_search_btn),
-                                        tint = if (query.isBlank()) hintColor else accent,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp),
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+            )
+
+            SmallTitle(stringResource(R.string.dl_format))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+                insideMargin = PaddingValues(0.dp),
+            ) {
+                OverlayDropdownPreference(
+                    items = listOf("TXT", "EPUB"),
+                    selectedIndex = if (format == "txt") 0 else 1,
+                    title = stringResource(R.string.dl_format),
+                    onSelectedIndexChange = { index ->
+                        format = if (index == 0) "txt" else "epub"
+                        Prefs.setDlFormat(ctx, format)
+                    },
+                )
+            }
+
+            if (searching) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = hintColor,
+                        ),
                     )
                 }
+            }
 
-                item(key = "format_title") {
-                    SmallTitle(stringResource(R.string.dl_format))
-                }
-                item(key = "format_card") {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp),
-                        insideMargin = PaddingValues(0.dp),
-                    ) {
-                        OverlayDropdownPreference(
-                            items = listOf("TXT", "EPUB"),
-                            selectedIndex = if (format == "txt") 0 else 1,
-                            title = stringResource(R.string.dl_format),
-                            onSelectedIndexChange = { index ->
-                                format = if (index == 0) "txt" else "epub"
-                                Prefs.setDlFormat(ctx, format)
-                            },
-                        )
-                    }
-                }
+            PullToRefresh(
+                isRefreshing = refreshing,
+                onRefresh = { refresh() },
+                refreshTexts = stateTexts,
+                modifier = Modifier.weight(1f),
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPageScroll(scrollBehavior),
+                    contentPadding = PaddingValues(
+                        bottom = pagePadding.calculateBottomPadding() + bottomPadding,
+                    ),
+                ) {
 
                 val currentJob = job
                 if (currentJob != null) {
@@ -662,10 +673,15 @@ fun DownloaderTab(
     }
 }
 
+}
+
 /** 書封；含 LruCache 記憶體快取，抓不到就顯示底色塊 */
 @Composable
-internal fun BookCover(url: String?, modifier: Modifier = Modifier) {
-    val placeholder = MiuixTheme.colorScheme.surfaceVariant
+internal fun BookCover(
+    url: String?,
+    modifier: Modifier = Modifier,
+    placeholder: Color = MiuixTheme.colorScheme.surfaceVariant,
+) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))

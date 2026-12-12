@@ -53,7 +53,7 @@ import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator
-import io.github.suqi8.coui.kmp.basic.PullToRefresh
+import io.github.suqi8.coui.kmp.basic.RotatingProgressIndicator
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
 import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
@@ -62,6 +62,7 @@ import io.github.suqi8.coui.kmp.basic.topAppBarSearchResults
 import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Recent
+import io.github.suqi8.coui.kmp.icon.extended.Search
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.layout.DialogDefaults
@@ -72,6 +73,7 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,10 +89,13 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var searchingMode by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
-    var refreshing by remember { mutableStateOf(false) }
+    var searchError by remember { mutableStateOf<String?>(null) }
+    var submittedQuery by remember { mutableStateOf("") }
     var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<BookResult>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var searchRequestJob by remember { mutableStateOf<Job?>(null) }
+    var searchGeneration by remember { mutableStateOf(0) }
     var format by remember { mutableStateOf(Prefs.dlFormat(ctx).ifBlank { "epub" }) }
     var job by remember { mutableStateOf<DownloadJob?>(null) }
     var privateSnapshot by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -104,6 +109,12 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     LaunchedEffect(resultsListState.isScrollInProgress, pageListState.isScrollInProgress) {
         if (resultsListState.isScrollInProgress || pageListState.isScrollInProgress) {
             focusManager.clearFocus()
+        }
+    }
+
+    LaunchedEffect(searchGeneration, searched) {
+        if (searchGeneration > 0 && searched) {
+            resultsListState.scrollToItem(0)
         }
     }
 
@@ -124,33 +135,59 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
         }
     }
 
-    fun doSearch() {
-        val url = base ?: return
-        val raw = query.trim()
-        if (raw.isEmpty() || searching) return
-        scope.launch {
-            searching = true
-            error = null
+    fun doSearch(submitted: String = query) {
+        val url = base
+        if (url == null) {
+            submittedQuery = submitted.trim()
+            searchError = error ?: ctx.getString(R.string.dl_server_offline)
+            return
+        }
+        val raw = submitted.trim()
+        if (raw.isEmpty()) return
+        if (searching && raw == submittedQuery) return
+        submittedQuery = raw
+        searchRequestJob?.cancel()
+        val generation = searchGeneration + 1
+        searchGeneration = generation
+        searching = true
+        searchError = null
+        searched = false
+        searchRequestJob = scope.launch {
+            resultsListState.scrollToItem(0)
             try {
                 val bookId = extractBookId(raw)
-                results = withContext(Dispatchers.IO) {
+                val found = withContext(Dispatchers.IO) {
                     if (bookId != null) listOf(Api.preview(url, bookId)) else Api.search(url, raw)
                 }
-                searched = true
+                if (generation == searchGeneration) {
+                    results = found
+                    searched = true
+                }
             } catch (t: Throwable) {
-                results = emptyList()
-                searched = true
-                error = t.message ?: t.toString()
+                if (generation == searchGeneration && t !is kotlinx.coroutines.CancellationException) {
+                    results = emptyList()
+                    searched = true
+                    searchError = t.message ?: t.toString()
+                }
             } finally {
-                searching = false
+                if (generation == searchGeneration) searching = false
             }
         }
     }
 
-    LaunchedEffect(query) {
+    fun submitSearch(value: String) {
+        val submitted = value.trim()
+        if (submitted.isEmpty()) return
+        query = value
+        searchingMode = true
+        if (submitted != submittedQuery || !searched || searchError != null) doSearch(submitted)
+        focusManager.clearFocus()
+    }
+
+    LaunchedEffect(query, searchingMode, base) {
         if (searchingMode && query.isNotBlank()) {
             delay(450)
-            doSearch()
+            if (query.trim() != submittedQuery.trim()) doSearch(query)
         }
     }
 
@@ -266,19 +303,33 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
         topBarBottomContent = {
             TopAppBarSearchBar(
                 query = query,
-                onQueryChange = { query = it },
+                onQueryChange = { value ->
+                    query = value
+                    searchGeneration += 1
+                    searchRequestJob?.cancel()
+                    searching = false
+                    searched = false
+                    searchError = null
+                    results = emptyList()
+                    submittedQuery = ""
+                },
                 expanded = searchingMode,
                 onExpandedChange = { active ->
+                    val wasActive = searchingMode
                     searchingMode = active
-                    if (!active) {
+                    if (!active && wasActive) {
+                        searchGeneration += 1
+                        searchRequestJob?.cancel()
+                        searching = false
+                        searched = false
+                        searchError = null
+                        query = ""
+                        submittedQuery = ""
+                        results = emptyList()
                         focusManager.clearFocus()
                     }
                 },
-                onSearch = {
-                    focusManager.clearFocus()
-                    searchingMode = false
-                    doSearch()
-                },
+                onSearch = { submitted -> submitSearch(submitted) },
                 cancelText = stringResource(R.string.btn_cancel),
                 label = stringResource(R.string.dl_search_hint),
             )
@@ -286,16 +337,12 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     ) { pageScope ->
         Box(Modifier.fillMaxSize()) {
             if (searchState.isContentVisible) {
-                PullToRefresh(
-                    isRefreshing = refreshing || searching,
-                    onRefresh = { doSearch() },
-                    topAppBarScrollBehavior = pageScope.scrollBehavior,
-                    contentPadding = pageScope.contentPadding,
-                ) {
+                Box(Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = pageListState,
                         modifier = Modifier
                             .fillMaxSize()
+                            .couiPageScroll(pageScope)
                             .topAppBarSearchContent(searchState),
                         contentPadding = pageScope.contentPadding,
                         flingBehavior = rememberCOUIFlingBehavior(),
@@ -409,30 +456,6 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                             }
                         }
 
-                        if (results.isEmpty()) {
-                            if (searched && !searching) {
-                                item(key = "empty") {
-                                    EmptyState(
-                                        title = stringResource(R.string.dl_no_results),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 40.dp),
-                                    )
-                                }
-                            }
-                        } else {
-                            item(key = "results_title") {
-                                PreferenceCategory(title = stringResource(R.string.dl_results))
-                            }
-                            items(results, key = { it.bookId }) { book ->
-                                CosBookCard(book = book) {
-                                    focusManager.clearFocus()
-                                    lastConfirmBook = book
-                                    confirmBook = book
-                                }
-                            }
-                        }
-
                         item(key = "bottom_bar_clearance") {
                             Spacer(Modifier.height(88.dp))
                         }
@@ -449,20 +472,52 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                     contentPadding = pageScope.contentPadding,
                     flingBehavior = rememberCOUIFlingBehavior(),
                 ) {
-                    if (results.isEmpty() && searched && !searching) {
-                        item(key = "search_empty") {
+                    when {
+                        searching -> item(key = "search_loading") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                            ) {
+                                CardListGroup {
+                                    item {
+                                        BasicComponent(
+                                            title = stringResource(R.string.dl_searching),
+                                            endActions = { RotatingProgressIndicator() },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        searchError != null -> item(key = "search_error") {
                             EmptyState(
-                                title = stringResource(R.string.dl_no_results),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 40.dp),
+                                title = searchError.orEmpty(),
+                                actionText = stringResource(R.string.btn_retry),
+                                onActionClick = { doSearch(submittedQuery) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
                             )
                         }
-                    } else {
-                        items(results, key = { it.bookId }) { book ->
+                        !searched -> item(key = "search_prompt") {
+                            EmptyState(
+                                title = stringResource(R.string.dl_search_hint),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                                illustration = {
+                                    Icon(
+                                        imageVector = COUIIcons.Search,
+                                        contentDescription = null,
+                                        tint = COUITheme.colorScheme.labelTertiary,
+                                    )
+                                },
+                            )
+                        }
+                        searched && results.isEmpty() -> item(key = "search_empty") {
+                            EmptyState(
+                                title = stringResource(R.string.dl_no_results),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                            )
+                        }
+                        searched -> items(results, key = { it.bookId }) { book ->
                             CosBookCard(book = book) {
                                 focusManager.clearFocus()
-                                searchingMode = false
                                 lastConfirmBook = book
                                 confirmBook = book
                             }
@@ -521,7 +576,7 @@ private fun CosBookCard(book: BookResult, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp),
+            .padding(bottom = 16.dp),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         onClick = onClick,
     ) {
@@ -531,6 +586,7 @@ private fun CosBookCard(book: BookResult, onClick: () -> Unit) {
         ) {
             BookCover(
                 url = book.coverUrl,
+                placeholder = COUITheme.colorScheme.container4,
                 modifier = Modifier.size(width = 72.dp, height = 96.dp),
             )
             Spacer(Modifier.width(14.dp))
