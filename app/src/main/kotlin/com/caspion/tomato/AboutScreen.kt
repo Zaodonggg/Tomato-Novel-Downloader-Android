@@ -421,14 +421,25 @@ fun AboutScreen(onOpenTheme: () -> Unit, topPadding: androidx.compose.ui.unit.Dp
 fun changelogLines(body: String): List<String> =
     body.lineSequence()
         .map { raw ->
-            raw.trim()
-                .replace(Regex("^#+\\s*"), "")
-                .replace(Regex("^[-*]\\s*"), "")
-                .replace("**", "")
-                .trim()
+            var line = raw.trim()
+            line = line.replace(Regex("^#{1,6}\\s*"), "")
+            line = line.replace(Regex("^>\\s*"), "")
+            line = line.replace(Regex("^[-*+]\\s+"), "• ")
+            line = line.replace(Regex("^\\d+\\.\\s+"), "")
+            line = line.replace(Regex("!\\[[^]]*]\\([^)]*\\)"), "")
+            line = line.replace(Regex("\\[([^]]*)]\\([^)]*\\)"), "$1")
+            line = line.replace(Regex("`{1,3}"), "")
+            line = line.replace(Regex("\\*{1,3}"), "")
+            line = line.replace(Regex("_{1,3}"), "")
+            line = line.replace(Regex("<[^>]+>"), "")
+            line.trim()
         }
-        .filter { it.isNotBlank() && !it.startsWith("![") && !it.startsWith("[") }
-        .take(8)
+        .filter {
+            it.isNotBlank() &&
+                !it.matches(Regex("^[|\\-: ]+$")) &&
+                !it.startsWith("versionCode", ignoreCase = true)
+        }
+        .take(20)
         .toList()
 
 data class ReleaseInfo(
