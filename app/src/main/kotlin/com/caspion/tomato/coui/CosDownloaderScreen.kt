@@ -123,25 +123,23 @@ fun CosDownloaderScreen(
                     }
                 }
                 item {
-                    TextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        label = stringResource(R.string.dl_search_hint),
-                        backgroundMode = io.github.suqi8.coui.kmp.basic.TextFieldMode.Rectangle,
-                    )
+                    Card(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        TextField(
+                            value = text,
+                            onValueChange = { text = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = stringResource(R.string.dl_search_hint),
+                            backgroundMode = io.github.suqi8.coui.kmp.basic.TextFieldMode.None,
+                        )
+                    }
                 }
                 item {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
-                        Button(
-                            onClick = { search() },
-                            enabled = !searching,
-                            modifier = Modifier.fillMaxWidth().padding(4.dp),
-                        ) {
-                            Text(if (searching) stringResource(R.string.dl_searching) else stringResource(R.string.dl_search_btn))
-                        }
+                    Button(
+                        onClick = { search() },
+                        enabled = !searching,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) {
+                        Text(if (searching) stringResource(R.string.dl_searching) else stringResource(R.string.dl_search_btn))
                     }
                 }
                 if (error != null) {
