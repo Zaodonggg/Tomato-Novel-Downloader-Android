@@ -752,6 +752,7 @@ private fun TomatoApp(
                                 Prefs.setDataDirPath(ctx, path)
                                 if (running) stopServer()
                             },
+                            onPickDir = { folderPicker.launch(null) },
                         )
                         }
                     } else {

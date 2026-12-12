@@ -68,6 +68,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
     val accent = MiuixTheme.colorScheme.primary
 
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var lastReleaseInfo by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var channel by remember { mutableStateOf(Prefs.updateChannel(ctx)) }
     var statusLine by remember { mutableStateOf<String?>(null) }
@@ -84,6 +85,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
             try {
                 val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
+                if (info != null) lastReleaseInfo = info
                 val newer = info != null && isNewerRelease(info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx))
                 statusLine = when {
                     info == null -> ctx.getString(R.string.about_no_release)
@@ -414,10 +416,11 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
     }
     }
 
-    val updateInfo = release
-    if (showUpdateDialog && updateInfo != null) {
+    val updateInfo = release ?: lastReleaseInfo
+    if (updateInfo != null) {
         UpdateInfoDialog(
             info = updateInfo,
+            show = showUpdateDialog,
             downloading = downloading,
             onDismiss = { showUpdateDialog = false },
             onDownload = {
@@ -749,6 +752,7 @@ fun AutoUpdateDialog(ctx: Context) {
     if (update != null) {
         UpdateInfoDialog(
             info = update,
+            show = true,
             downloading = downloading,
             onDismiss = { if (!downloading) info = null },
             onDownload = {

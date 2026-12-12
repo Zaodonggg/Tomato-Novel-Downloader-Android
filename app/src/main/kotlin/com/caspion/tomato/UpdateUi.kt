@@ -51,6 +51,7 @@ suspend fun performUpdateDownload(
 @Composable
 fun UpdateInfoDialog(
     info: ReleaseInfo,
+    show: Boolean,
     downloading: Boolean,
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
@@ -58,7 +59,7 @@ fun UpdateInfoDialog(
     val ctx = LocalContext.current
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     OverlayDialog(
-        show = true,
+        show = show,
         title = stringResource(R.string.about_new_version),
         onDismissRequest = { if (!downloading) onDismiss() },
         renderInRootScaffold = true,

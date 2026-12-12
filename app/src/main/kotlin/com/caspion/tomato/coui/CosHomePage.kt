@@ -59,6 +59,7 @@ fun CosHomePage(
     onPortSaved: (Int) -> Unit,
     onPasswordSaved: (String) -> Unit,
     onDataDirSaved: (String) -> Unit,
+    onPickDir: () -> Unit,
 ) {
     var showPort by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
@@ -180,7 +181,7 @@ fun CosHomePage(
                             title = stringResource(R.string.row_data_dir),
                             summary = dataDirPath,
                             onSelectedIndexChange = { index ->
-                                if (index == 1) showDataDir = true
+                                if (index == 0) onPickDir() else showDataDir = true
                             },
                         )
                     }
