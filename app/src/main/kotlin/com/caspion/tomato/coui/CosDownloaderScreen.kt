@@ -76,6 +76,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** ColorOS 17 版下載器 */
@@ -105,6 +107,44 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     val searchState = rememberTopAppBarSearchState(active = searchingMode)
     val pageListState = rememberLazyListState()
     val resultsListState = rememberLazyListState()
+    val backendMutex = remember { Mutex() }
+
+    // 直接搜尋時也要確保後端已啟動；與頁面初始化共用同一把鎖，避免重複啟動互相停止。
+    suspend fun ensureBackend(): String? = backendMutex.withLock {
+        val current = base
+        if (current != null && Server.isAlive) return@withLock current
+        if (!Server.isAlive) {
+            // 首次直接搜尋時，主程式可能還沒下載；先確保主程式就緒再啟動後端。
+            if (!Downloader.isValid(Downloader.binary(ctx))) {
+                try {
+                    withContext(Dispatchers.IO) {
+                        Downloader.ensure(ctx, false) { _, _ -> }
+                    }
+                } catch (t: Throwable) {
+                    error = t.message ?: t.toString()
+                    return@withLock null
+                }
+            }
+            val err = withContext(Dispatchers.IO) {
+                Server.start(ctx, Prefs.port(ctx), Prefs.password(ctx), Downloader.privateDir(ctx))
+            }
+            if (err != null) {
+                error = err
+                return@withLock null
+            }
+        }
+        val port = Server.currentPort
+        if (port == 0) {
+            error = ctx.getString(R.string.dl_server_offline)
+            return@withLock null
+        }
+        val url = "http://127.0.0.1:$port"
+        base = url
+        withContext(Dispatchers.IO) {
+            runCatching { Api.setSavePath(url, Downloader.privateDir(ctx).absolutePath) }
+        }
+        url
+    }
 
     LaunchedEffect(resultsListState.isScrollInProgress, pageListState.isScrollInProgress) {
         if (resultsListState.isScrollInProgress || pageListState.isScrollInProgress) {
@@ -119,29 +159,10 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        if (!Server.isAlive) {
-            val err = withContext(Dispatchers.IO) {
-                Server.start(ctx, Prefs.port(ctx), Prefs.password(ctx), Downloader.privateDir(ctx))
-            }
-            if (err != null) {
-                error = err
-                return@LaunchedEffect
-            }
-        }
-        val url = "http://127.0.0.1:${Server.currentPort}"
-        base = url
-        withContext(Dispatchers.IO) {
-            runCatching { Api.setSavePath(url, Downloader.privateDir(ctx).absolutePath) }
-        }
+        ensureBackend()
     }
 
     fun doSearch(submitted: String = query) {
-        val url = base
-        if (url == null) {
-            submittedQuery = submitted.trim()
-            searchError = error ?: ctx.getString(R.string.dl_server_offline)
-            return
-        }
         val raw = submitted.trim()
         if (raw.isEmpty()) return
         if (searching && raw == submittedQuery) return
@@ -155,6 +176,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
         searchRequestJob = scope.launch {
             resultsListState.scrollToItem(0)
             try {
+                val url = ensureBackend() ?: throw IllegalStateException(error ?: ctx.getString(R.string.dl_server_offline))
                 val bookId = extractBookId(raw)
                 val found = withContext(Dispatchers.IO) {
                     if (bookId != null) listOf(Api.preview(url, bookId)) else Api.search(url, raw)
