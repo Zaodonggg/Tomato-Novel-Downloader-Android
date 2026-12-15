@@ -77,7 +77,7 @@ fun HistoryScreen(
                 },
                 onDeleteCustom = {
                     val e = deleting ?: lastDeleting ?: return@DeleteDialog
-                    History.deleteFrom(History.customRoot(ctx), e)
+                    History.deleteFrom(History.customRoot(ctx), e, custom = true)
                     History.remove(ctx, e.id)
                     entries = History.list(ctx)
                     deleting = null
@@ -86,7 +86,7 @@ fun HistoryScreen(
                     val e = deleting ?: lastDeleting ?: return@DeleteDialog
                     History.deleteFrom(History.internalRoot(ctx), e)
                     History.deleteFrom(History.externalRoot(ctx), e)
-                    History.deleteFrom(History.customRoot(ctx), e)
+                    History.deleteFrom(History.customRoot(ctx), e, custom = true)
                     History.remove(ctx, e.id)
                     entries = History.list(ctx)
                     deleting = null

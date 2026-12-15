@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,8 +51,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -104,52 +103,37 @@ fun DownloaderTab(
     var searching by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<BookResult>>(emptyList()) }
-    var job by remember { mutableStateOf<DownloadJob?>(null) }
-    var privateSnapshot by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var starting by remember { mutableStateOf(false) }
+    val jobState = DownloadSession.job.collectAsState()
+    val hasJob by remember { androidx.compose.runtime.derivedStateOf { jobState.value != null } }
+    val saveError by DownloadSession.failure.collectAsState()
     var format by remember { mutableStateOf(Prefs.dlFormat(ctx).ifBlank { "epub" }) }
     var confirmBook by remember { mutableStateOf<BookResult?>(null) }
     var lastConfirmBook by remember { mutableStateOf<BookResult?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     val previewed = remember { mutableSetOf<String>() }
     val listState = rememberLazyListState()
-    val backendMutex = remember { Mutex() }
-
-    // 直接搜尋或下拉刷新時也要確保後端已啟動；與頁面初始化共用同一把鎖。
-    suspend fun ensureBackend(): String? = backendMutex.withLock {
-        val current = base
-        if (current != null && Server.isAlive) return@withLock current
-        if (!Server.isAlive) {
-            // 首次直接搜尋時，主程式可能還沒下載；先確保主程式就緒再啟動後端。
-            if (!Downloader.isValid(Downloader.binary(ctx))) {
-                try {
-                    withContext(Dispatchers.IO) {
-                        Downloader.ensure(ctx, false) { _, _ -> }
-                    }
-                } catch (t: Throwable) {
-                    error = t.message ?: t.toString()
-                    return@withLock null
-                }
-            }
-            val err = withContext(Dispatchers.IO) {
-                Server.start(ctx, Prefs.port(ctx), Prefs.password(ctx), Downloader.privateDir(ctx))
-            }
-            if (err != null) {
-                error = err
-                return@withLock null
-            }
+    // 搜尋、下拉刷新與分頁自動啟動共用 Server 的同一把啟動鎖；已啟動時直接沿用。
+    suspend fun ensureBackend(): String? {
+        val err = withContext(Dispatchers.IO) {
+            Server.ensureStarted(
+                ctx,
+                Prefs.port(ctx),
+                Prefs.password(ctx),
+                Downloader.privateDir(ctx),
+            )
+        }
+        if (err != null) {
+            error = err
+            return null
         }
         val port = Server.currentPort
         if (port == 0) {
             error = ctx.getString(R.string.dl_server_offline)
-            return@withLock null
+            return null
         }
         val url = "http://127.0.0.1:$port"
         base = url
-        withContext(Dispatchers.IO) {
-            runCatching { Api.setSavePath(url, Downloader.privateDir(ctx).absolutePath) }
-        }
-        url
+        return url
     }
 
     LaunchedEffect(listState.isScrollInProgress) {
@@ -158,14 +142,12 @@ fun DownloaderTab(
         }
     }
 
-    LaunchedEffect(Unit) {
-        ensureBackend()
-    }
+    // 分頁預載只保留介面；首次搜尋或下載才啟動服務。
 
     fun cleanup() {
         val url = base
-        val jobRunning = job?.isFinished == false
-        val activeBook = job?.bookId
+        val jobRunning = jobState.value?.isFinished == false
+        val activeBook = jobState.value?.bookId
         val ids = (previewed + results.map { it.bookId }).distinct()
             .filter { it.isNotBlank() && it != activeBook }
         backgroundScope.launch {
@@ -232,104 +214,10 @@ fun DownloaderTab(
     }
 
     fun startDownload(book: BookResult) {
-        val url = base ?: return
-        if (starting) return
         scope.launch {
-            starting = true
+            val url = ensureBackend() ?: return@launch
             error = null
-            try {
-                val id = withContext(Dispatchers.IO) {
-                    val privateDir = Downloader.privateDir(ctx)
-                    privateSnapshot = privateDir.list()?.toSet().orEmpty()
-                    runCatching { Api.setSavePath(url, privateDir.absolutePath) }
-                    runCatching { Api.setFormat(url, format) }
-                    Api.startJob(url, book.bookId)
-                }
-                DownloadNotificationService.start(
-                    ctx = ctx,
-                    port = Server.currentPort,
-                    jobId = id,
-                    title = book.title,
-                )
-                job = DownloadJob(
-                    id = id,
-                    bookId = book.bookId,
-                    title = book.title,
-                    state = "queued",
-                    savedChapters = 0,
-                    totalChapters = book.chapters,
-                    message = "",
-                    formatOptions = emptyList(),
-                    nameOptions = emptyList(),
-                )
-            } catch (t: Throwable) {
-                error = t.message ?: t.toString()
-            } finally {
-                starting = false
-            }
-        }
-    }
-
-    LaunchedEffect(job?.id, base) {
-        val id = job?.id ?: return@LaunchedEffect
-        val url = base ?: return@LaunchedEffect
-        val answered = mutableSetOf<String>()
-        while (true) {
-            delay(1500)
-            val list = runCatching {
-                withContext(Dispatchers.IO) { Api.jobs(url) }
-            }.getOrNull() ?: continue
-            val latest = list.firstOrNull { it.id == id } ?: continue
-
-            latest.formatOptions.firstOrNull()?.let { option ->
-                if (answered.add("format:${option.value}")) {
-                    withContext(Dispatchers.IO) {
-                        runCatching { Api.chooseFormat(url, id, option.value) }
-                    }
-                }
-            }
-            latest.nameOptions.firstOrNull()?.let { option ->
-                if (answered.add("name:${option.value}")) {
-                    withContext(Dispatchers.IO) {
-                        runCatching { Api.chooseName(url, id, option.value) }
-                    }
-                }
-            }
-
-            val previousTitle = job?.title.orEmpty()
-            job = if (latest.title.isBlank() || latest.title == latest.bookId) {
-                latest.copy(title = previousTitle.ifBlank { latest.bookId })
-            } else {
-                latest
-            }
-            if (latest.isFinished && latest.formatOptions.isEmpty() && latest.nameOptions.isEmpty()) {
-                CacheCleaner.cleanPreviews(ctx)
-                if (latest.state == "done") {
-                    withContext(Dispatchers.IO) {
-                        val priv = Downloader.privateDir(ctx)
-                        History.cleanImages(priv)
-                        val names = priv.list()
-                            ?.filter { it !in privateSnapshot }
-                            ?.filter { History.isBookOutput(File(priv, it)) }
-                            .orEmpty()
-                        if (names.isNotEmpty()) {
-                            History.copyItems(priv, names, Downloader.externalDir(ctx))
-                            History.copyItems(priv, names, Downloader.dataDir(ctx))
-                            History.add(
-                                ctx,
-                                HistoryEntry(
-                                    id = id.toString() + "-" + System.currentTimeMillis(),
-                                    title = latest.title.ifBlank { job?.title.orEmpty() },
-                                    format = format.uppercase(),
-                                    time = System.currentTimeMillis(),
-                                    items = names,
-                                ),
-                            )
-                        }
-                    }
-                }
-                break
-            }
+            DownloadSession.start(ctx.applicationContext, url, book, format)
         }
     }
 
@@ -509,12 +397,12 @@ fun DownloaderTab(
                     ),
                 ) {
 
-                val currentJob = job
-                if (currentJob != null) {
+                if (hasJob) {
                     item(key = "job_title") {
                         SmallTitle(stringResource(R.string.section_status))
                     }
                     item(key = "job_card") {
+                        val currentJob = jobState.value ?: return@item
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -561,10 +449,7 @@ fun DownloaderTab(
                                     TextButton(
                                         text = stringResource(R.string.dl_cancel),
                                         onClick = {
-                                            val url = base ?: return@TextButton
-                                            scope.launch {
-                                                withContext(Dispatchers.IO) { Api.cancel(url, currentJob.id) }
-                                            }
+                                            DownloadSession.cancel(currentJob.id)
                                         },
                                     )
                                 }
@@ -573,7 +458,7 @@ fun DownloaderTab(
                     }
                 }
 
-                val currentError = error
+                val currentError = error ?: saveError
                 if (currentError != null) {
                     item(key = "error_card") {
                         Card(

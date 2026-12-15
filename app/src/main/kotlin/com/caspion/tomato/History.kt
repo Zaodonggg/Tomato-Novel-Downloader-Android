@@ -12,6 +12,8 @@ data class HistoryEntry(
     val format: String,
     val time: Long,
     val items: List<String>,
+    val exports: List<String> = items,
+    val directory: String? = null,
 ) {
     val subtitle: String
         get() {
@@ -41,6 +43,10 @@ object History {
                             items = o.optJSONArray("items")?.let { a ->
                                 buildList { for (j in 0 until a.length()) add(a.getString(j)) }
                             } ?: emptyList(),
+                            exports = (o.optJSONArray("exports") ?: o.optJSONArray("items"))?.let { a ->
+                                buildList { for (j in 0 until a.length()) add(a.getString(j)) }
+                            } ?: emptyList(),
+                            directory = o.optString("directory").takeIf { it.isNotEmpty() },
                         ),
                     )
                 }
@@ -67,6 +73,8 @@ object History {
                     put("format", e.format)
                     put("time", e.time)
                     put("items", JSONArray(e.items))
+                    put("exports", JSONArray(e.exports))
+                    put("directory", e.directory)
                 },
             )
         }
@@ -78,49 +86,13 @@ object History {
     fun externalRoot(ctx: Context): File = Downloader.externalDir(ctx)
     fun customRoot(ctx: Context): File = Downloader.dataDir(ctx)
 
-    private val BOOK_EXTS = setOf("txt", "epub")
-
-    /** 只有真正的成品（或包含成品的資料夾）才需要複製、記錄 */
-    fun isBookOutput(file: File): Boolean {
-        if (!file.exists()) return false
-        if (file.isDirectory) {
-            return file.listFiles()?.any { isBookOutput(it) } == true
-        }
-        val ext = file.extension.lowercase()
-        return ext in BOOK_EXTS
-    }
-
-    /** 清掉私有目錄裡的封面／圖片快取（不屬於成品） */
-    fun cleanImages(root: File) {
-        root.listFiles()?.forEach { f ->
-            if (f.isFile && f.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif")) {
-                runCatching { f.delete() }
-            }
-        }
-    }
-
-    /** 把新產生的檔案複製到另一個根目錄 */
-    fun copyItems(srcRoot: File, names: List<String>, dstRoot: File) {
-        names.forEach { name ->
-            val src = File(srcRoot, name)
-            if (!src.exists()) return@forEach
-            val dst = File(dstRoot, name)
-            runCatching {
-                if (src.isDirectory) {
-                    src.copyRecursively(dst, overwrite = true)
-                } else {
-                    dst.parentFile?.mkdirs()
-                    src.copyTo(dst, overwrite = true)
-                }
-            }
-        }
-    }
-
     /** 刪除某筆紀錄在指定根目錄下的檔案 */
-    fun deleteFrom(root: File, entry: HistoryEntry) {
-        entry.items.forEach { name ->
+    fun deleteFrom(root: File, entry: HistoryEntry, custom: Boolean = false) {
+        val dir = if (custom && entry.directory != null) File(entry.directory) else root
+        (if (custom) entry.exports else entry.items).forEach { name ->
             runCatching {
-                val f = File(root, name)
+                val f = File(dir, name)
+                if (!f.canonicalFile.toPath().startsWith(dir.canonicalFile.toPath())) return@runCatching
                 if (f.isDirectory) f.deleteRecursively() else f.delete()
             }
         }

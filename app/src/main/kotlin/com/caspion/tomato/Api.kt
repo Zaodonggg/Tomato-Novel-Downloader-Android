@@ -198,6 +198,6 @@ object Api {
     }
 
     fun cancel(base: String, id: Long) {
-        runCatching { request("$base/api/jobs/$id/cancel", "POST", "") }
+        request("$base/api/jobs/$id/cancel", "POST", "")
     }
 }

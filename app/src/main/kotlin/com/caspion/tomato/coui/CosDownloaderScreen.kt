@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.caspion.tomato.DownloadSession
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,11 +37,7 @@ import com.caspion.tomato.Api
 import com.caspion.tomato.BookCover
 import com.caspion.tomato.BookResult
 import com.caspion.tomato.CacheCleaner
-import com.caspion.tomato.DownloadJob
-import com.caspion.tomato.DownloadNotificationService
 import com.caspion.tomato.Downloader
-import com.caspion.tomato.History
-import com.caspion.tomato.HistoryEntry
 import com.caspion.tomato.Prefs
 import com.caspion.tomato.R
 import com.caspion.tomato.Server
@@ -76,8 +74,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** ColorOS 17 版下載器 */
@@ -99,51 +95,38 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     var searchRequestJob by remember { mutableStateOf<Job?>(null) }
     var searchGeneration by remember { mutableStateOf(0) }
     var format by remember { mutableStateOf(Prefs.dlFormat(ctx).ifBlank { "epub" }) }
-    var job by remember { mutableStateOf<DownloadJob?>(null) }
-    var privateSnapshot by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val jobState = DownloadSession.job.collectAsState()
+    val hasJob by remember { androidx.compose.runtime.derivedStateOf { jobState.value != null } }
+    val saveError by DownloadSession.failure.collectAsState()
     var confirmBook by remember { mutableStateOf<BookResult?>(null) }
     var lastConfirmBook by remember { mutableStateOf<BookResult?>(null) }
 
     val searchState = rememberTopAppBarSearchState(active = searchingMode)
     val pageListState = rememberLazyListState()
     val resultsListState = rememberLazyListState()
-    val backendMutex = remember { Mutex() }
 
-    // 直接搜尋時也要確保後端已啟動；與頁面初始化共用同一把鎖，避免重複啟動互相停止。
-    suspend fun ensureBackend(): String? = backendMutex.withLock {
-        val current = base
-        if (current != null && Server.isAlive) return@withLock current
-        if (!Server.isAlive) {
-            // 首次直接搜尋時，主程式可能還沒下載；先確保主程式就緒再啟動後端。
-            if (!Downloader.isValid(Downloader.binary(ctx))) {
-                try {
-                    withContext(Dispatchers.IO) {
-                        Downloader.ensure(ctx, false) { _, _ -> }
-                    }
-                } catch (t: Throwable) {
-                    error = t.message ?: t.toString()
-                    return@withLock null
-                }
-            }
-            val err = withContext(Dispatchers.IO) {
-                Server.start(ctx, Prefs.port(ctx), Prefs.password(ctx), Downloader.privateDir(ctx))
-            }
-            if (err != null) {
-                error = err
-                return@withLock null
-            }
+    // 搜尋與分頁自動啟動共用 Server 的同一把啟動鎖；已啟動時直接沿用。
+    suspend fun ensureBackend(): String? {
+        val err = withContext(Dispatchers.IO) {
+            Server.ensureStarted(
+                ctx,
+                Prefs.port(ctx),
+                Prefs.password(ctx),
+                Downloader.privateDir(ctx),
+            )
+        }
+        if (err != null) {
+            error = err
+            return null
         }
         val port = Server.currentPort
         if (port == 0) {
             error = ctx.getString(R.string.dl_server_offline)
-            return@withLock null
+            return null
         }
         val url = "http://127.0.0.1:$port"
         base = url
-        withContext(Dispatchers.IO) {
-            runCatching { Api.setSavePath(url, Downloader.privateDir(ctx).absolutePath) }
-        }
-        url
+        return url
     }
 
     LaunchedEffect(resultsListState.isScrollInProgress, pageListState.isScrollInProgress) {
@@ -158,9 +141,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        ensureBackend()
-    }
+    // 分頁預載只保留介面；首次搜尋或下載才啟動服務。
 
     fun doSearch(submitted: String = query) {
         val raw = submitted.trim()
@@ -174,7 +155,6 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
         searchError = null
         searched = false
         searchRequestJob = scope.launch {
-            resultsListState.scrollToItem(0)
             try {
                 val url = ensureBackend() ?: throw IllegalStateException(error ?: ctx.getString(R.string.dl_server_offline))
                 val bookId = extractBookId(raw)
@@ -214,91 +194,10 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
     }
 
     fun startDownload(book: BookResult) {
-        val url = base ?: return
         scope.launch {
+            val url = ensureBackend() ?: return@launch
             error = null
-            try {
-                val id = withContext(Dispatchers.IO) {
-                    val privateDir = Downloader.privateDir(ctx)
-                    privateSnapshot = privateDir.list()?.toSet().orEmpty()
-                    runCatching { Api.setSavePath(url, privateDir.absolutePath) }
-                    runCatching { Api.setFormat(url, format) }
-                    Api.startJob(url, book.bookId)
-                }
-                DownloadNotificationService.start(ctx, Server.currentPort, id, book.title)
-                job = DownloadJob(
-                    id = id,
-                    bookId = book.bookId,
-                    title = book.title,
-                    state = "queued",
-                    savedChapters = 0,
-                    totalChapters = book.chapters,
-                    message = "",
-                    formatOptions = emptyList(),
-                    nameOptions = emptyList(),
-                )
-            } catch (t: Throwable) {
-                error = t.message ?: t.toString()
-            }
-        }
-    }
-
-    LaunchedEffect(job?.id, base) {
-        val id = job?.id ?: return@LaunchedEffect
-        val url = base ?: return@LaunchedEffect
-        val answered = mutableSetOf<String>()
-        while (true) {
-            delay(1500)
-            val latest = runCatching {
-                withContext(Dispatchers.IO) { Api.jobs(url) }
-            }.getOrNull()?.firstOrNull { it.id == id } ?: continue
-
-            latest.formatOptions.firstOrNull()?.let { option ->
-                if (answered.add("format:${option.value}")) {
-                    withContext(Dispatchers.IO) { runCatching { Api.chooseFormat(url, id, option.value) } }
-                }
-            }
-            latest.nameOptions.firstOrNull()?.let { option ->
-                if (answered.add("name:${option.value}")) {
-                    withContext(Dispatchers.IO) { runCatching { Api.chooseName(url, id, option.value) } }
-                }
-            }
-
-            val previousTitle = job?.title.orEmpty()
-            job = if (latest.title.isBlank() || latest.title == latest.bookId) {
-                latest.copy(title = previousTitle.ifBlank { latest.bookId })
-            } else {
-                latest
-            }
-
-            if (latest.isFinished && latest.formatOptions.isEmpty() && latest.nameOptions.isEmpty()) {
-                CacheCleaner.cleanPreviews(ctx)
-                if (latest.state == "done") {
-                    withContext(Dispatchers.IO) {
-                        val priv = Downloader.privateDir(ctx)
-                        History.cleanImages(priv)
-                        val names = priv.list()
-                            ?.filter { it !in privateSnapshot }
-                            ?.filter { History.isBookOutput(File(priv, it)) }
-                            .orEmpty()
-                        if (names.isNotEmpty()) {
-                            History.copyItems(priv, names, Downloader.externalDir(ctx))
-                            History.copyItems(priv, names, Downloader.dataDir(ctx))
-                            History.add(
-                                ctx,
-                                HistoryEntry(
-                                    id = id.toString() + "-" + System.currentTimeMillis(),
-                                    title = latest.title.ifBlank { previousTitle },
-                                    format = format.uppercase(),
-                                    time = System.currentTimeMillis(),
-                                    items = names,
-                                ),
-                            )
-                        }
-                    }
-                }
-                break
-            }
+            DownloadSession.start(ctx.applicationContext, url, book, format)
         }
     }
 
@@ -393,8 +292,9 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                             }
                         }
 
-                        job?.let { currentJob ->
+                        if (hasJob) {
                             item(key = "job") {
+                                val currentJob = jobState.value ?: return@item
                                 PreferenceCategory(title = stringResource(R.string.dl_job_title))
                                 Card(
                                     modifier = Modifier
@@ -443,10 +343,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                                                         color = COUITheme.colorScheme.error,
                                                     ),
                                                     onClick = {
-                                                        val url = base ?: return@BasicComponent
-                                                        scope.launch {
-                                                            withContext(Dispatchers.IO) { Api.cancel(url, currentJob.id) }
-                                                        }
+                                                        DownloadSession.cancel(currentJob.id)
                                                     },
                                                 )
                                             }
@@ -456,7 +353,7 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                             }
                         }
 
-                        error?.let { message ->
+                        (error ?: saveError)?.let { message ->
                             item(key = "error") {
                                 Card(
                                     modifier = Modifier
@@ -584,7 +481,10 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                     ) {
                         val target = confirmBook
                         confirmBook = null
-                        if (target != null) startDownload(target)
+                        if (target != null) {
+                            searchingMode = false
+                            startDownload(target)
+                        }
                     },
                 )
             }

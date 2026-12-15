@@ -69,6 +69,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,8 +119,49 @@ import com.caspion.tomato.liquid.LiquidBottomTabs
 import com.caspion.tomato.liquid.LiquidBottomTab
 
 class MainActivity : ComponentActivity() {
-    private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val onboarding by lazy { getSharedPreferences("first_launch", MODE_PRIVATE) }
+    private var permissionsReady by mutableStateOf(false)
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { nextPermission() }
+    private val specialPermission = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { nextPermission() }
+
+    private fun nextPermission() {
+        val pkg = android.net.Uri.parse("package:$packageName")
+        while (true) {
+            val step = onboarding.getInt("next", 0)
+            if (step >= 3) {
+                permissionsReady = true
+                return
+            }
+            onboarding.edit().putInt("next", step + 1).apply()
+            try {
+                when (step) {
+                    0 -> if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        return
+                    }
+                    1 -> if (!android.os.Environment.isExternalStorageManager()) {
+                        specialPermission.launch(android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg))
+                        return
+                    }
+                    2 -> if (!packageManager.canRequestPackageInstalls()) {
+                        specialPermission.launch(android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg))
+                        return
+                    }
+                }
+            } catch (_: android.content.ActivityNotFoundException) {
+                // 某些系統沒有對應的個別授權頁。
+            } catch (_: SecurityException) {
+                // 系統管理政策可能禁止變更此項。
+            }
+        }
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
@@ -128,12 +170,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            runCatching { notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-        }
+        if (savedInstanceState?.getBoolean("permissionsPending") != true) nextPermission()
         // 每次開 App：後端沒在跑就清掉上次留下的快取
         if (!Server.isAlive) {
             val appContext = applicationContext
@@ -164,7 +201,7 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(MiuixTheme.colorScheme.surface),
                 ) {
-                TomatoApp(
+                if (permissionsReady) TomatoApp(
                     isDark = dark,
                     themeMode = themeMode,
                     onThemeModeChange = { mode ->
@@ -179,6 +216,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("permissionsPending", !permissionsReady)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
@@ -261,6 +303,7 @@ private fun TomatoApp(
     var hasBinary by remember { mutableStateOf(false) }
     var binaryUpdate by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(Server.isAlive) }
+    val backendState by Server.state.collectAsState()
     var showWeb by remember { mutableStateOf(false) }
     var webUrl by remember { mutableStateOf("") }
     var barStyle by rememberSaveable { mutableStateOf(Prefs.barStyle(ctx).coerceAtMost(3)) }
@@ -303,6 +346,34 @@ private fun TomatoApp(
     }
 
     fun restingStatus(): Status = if (hasBinary) Status.Ready else Status.Missing
+
+    // 後端可能由下載器分頁自動啟動；首頁只同步狀態，不自動開啟 WebView。
+    LaunchedEffect(backendState, busy) {
+        if (busy) return@LaunchedEffect
+        when {
+            backendState.starting -> {
+                running = false
+                if (status !is Status.Downloading && status !is Status.Preparing && status !is Status.Checking) {
+                    status = Status.Starting
+                }
+            }
+            backendState.alive && backendState.port > 0 -> {
+                running = true
+                status = Status.Running(backendState.port)
+                errorText = null
+                refreshInfo()
+            }
+            else -> {
+                if (running || status is Status.Running || status is Status.Starting) {
+                    running = false
+                    status = restingStatus()
+                }
+                backendState.error?.let { message ->
+                    if (errorText == null) errorText = message
+                }
+            }
+        }
+    }
 
     fun downloadBinary(force: Boolean) {
         if (busy) return
@@ -402,7 +473,10 @@ private fun TomatoApp(
                 refreshInfo()
 
                 status = Status.Checking(targetPort)
-                if (!withContext(Dispatchers.IO) { Ports.isFree(targetPort) }) {
+                // 若下載器分頁正在自動啟動，直接等待同一把啟動鎖，不把正在啟動的端口誤判為佔用。
+                if (!Server.isAlive && !Server.isStarting &&
+                    !withContext(Dispatchers.IO) { Ports.isFree(targetPort) }
+                ) {
                     errorText = ctx.getString(R.string.error_port_in_use, targetPort)
                     status = restingStatus()
                     return@launch
@@ -410,22 +484,23 @@ private fun TomatoApp(
 
                 status = Status.Starting
                 val error = withContext(Dispatchers.IO) {
-                    Server.start(ctx, targetPort, password, Downloader.privateDir(ctx))
+                    Server.ensureStarted(ctx, targetPort, password, Downloader.privateDir(ctx))
                 }
                 if (error != null) {
                     errorText = error
                     status = Status.StartFailed
                     running = false
                 } else {
+                    val actualPort = Server.currentPort.takeIf { it > 0 } ?: targetPort
                     running = true
                     // 讓下載器把小說輸出到使用者選的資料夾（快取在工作目錄）
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            Api.setSavePath("http://127.0.0.1:$targetPort", dir.absolutePath)
+                            Api.setSavePath("http://127.0.0.1:$actualPort", dir.absolutePath)
                         }
                     }
-                    status = Status.Running(targetPort)
-                    webUrl = "http://127.0.0.1:$targetPort/"
+                    status = Status.Running(actualPort)
+                    webUrl = "http://127.0.0.1:$actualPort/"
                     showWeb = true
                 }
             } catch (t: Throwable) {
@@ -493,6 +568,14 @@ private fun TomatoApp(
             }
     }
 
+    fun selectTab(next: Tab) {
+        if (tab == next && pagerState.currentPage == next.ordinal && !pagerState.isScrollInProgress) return
+        tab = next
+        scope.launch {
+            pagerState.animateScrollToPage(next.ordinal)
+        }
+    }
+
     // 用 Miuix 官方導航（miuix-nav）：預測返回、前一頁預覽、轉場都由它處理
     val backStack = rememberNavBackStack<Route>(Route.Root)
     val navController = remember(backStack) { NavController(backStack) }
@@ -502,6 +585,21 @@ private fun TomatoApp(
     val onSubPage by remember {
         derivedStateOf { navController.backStack.lastOrNull() !is Route.Root }
     }
+
+    // 真正選中下載器分頁時才自動啟動後端；預載頁與首頁→設定都不會觸發。
+    LaunchedEffect(tab, onSubPage) {
+        if (tab == Tab.Downloader && !onSubPage) {
+            withContext(Dispatchers.IO) {
+                Server.ensureStarted(
+                    ctx,
+                    Prefs.port(ctx),
+                    Prefs.password(ctx),
+                    Downloader.privateDir(ctx),
+                )
+            }
+        }
+    }
+
     // 一律用 Miuix 預設的水平轉場（從右進、向右退）；只有「無動畫」才換掉
     // 文檔建議：目標已在堆疊中就不要重複 push，避免 duplicate contentKey
     fun pushOnce(route: Route) {
@@ -550,8 +648,7 @@ private fun TomatoApp(
                         io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem(
                             selected = isSelected,
                             onClick = {
-                                tab = item
-                                scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                                selectTab(item)
                             },
                             icon = if (isSelected) onIcons[index] else offIcons[index],
                             label = labels[index],
@@ -574,8 +671,7 @@ private fun TomatoApp(
                         LiquidBottomTabs(
                             selectedTabIndex = { tab.ordinal },
                             onTabSelected = { index ->
-                                tab = Tab.entries[index]
-                                scope.launch { pagerState.animateScrollToPage(index) }
+                                selectTab(Tab.entries[index])
                             },
                             backdrop = liquidBackdrop,
                             tabsCount = Tab.entries.size,
@@ -586,8 +682,7 @@ private fun TomatoApp(
                             Tab.entries.forEachIndexed { index, item ->
                                 val isSelected = tab == item
                                 LiquidBottomTab(onClick = {
-                                    tab = item
-                                    scope.launch { pagerState.animateScrollToPage(index) }
+                                    selectTab(item)
                                 }) {
                                     val contentColor = if (isDark) Color.White else Color.Black
                                     top.yukonga.miuix.kmp.basic.Icon(
@@ -612,8 +707,7 @@ private fun TomatoApp(
                                 NavigationBarItem(
                                     selected = isSelected,
                                     onClick = {
-                                        tab = item
-                                        scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                                        selectTab(item)
                                     },
                                     icon = if (isSelected) onIcons[index] else offIcons[index],
                                     label = labels[index],
@@ -631,8 +725,7 @@ private fun TomatoApp(
                                 NavigationBarItem(
                                     selected = isSelected,
                                     onClick = {
-                                        tab = item
-                                        scope.launch { pagerState.animateScrollToPage(item.ordinal) }
+                                        selectTab(item)
                                     },
                                     icon = if (isSelected) onIcons[index] else offIcons[index],
                                     label = labels[index],
@@ -651,8 +744,7 @@ private fun TomatoApp(
                             },
                             selectedIndex = tab.ordinal,
                             onSelect = { index ->
-                                tab = Tab.entries[index]
-                                scope.launch { pagerState.animateScrollToPage(index) }
+                                selectTab(Tab.entries[index])
                             },
                             selectedColor = MiuixTheme.colorScheme.onBackground,
                             unselectedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -1001,6 +1093,7 @@ private fun TomatoApp(
                     androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
                         HorizontalPager(
                             state = pagerState,
+                            beyondViewportPageCount = 1,
                             modifier = Modifier.fillMaxSize(),
                             overscrollEffect = null,
                         ) { page ->

@@ -5,6 +5,16 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class ServerState(
+    val alive: Boolean = false,
+    val port: Int = 0,
+    val starting: Boolean = false,
+    val error: String? = null,
+)
 
 /**
  * 管理 TomatoNovelDownloader 的子行程。
@@ -19,22 +29,56 @@ object Server {
 
     private var process: Process? = null
     private val output = ArrayDeque<String>()
+    private val lifecycle = Any()
 
     @Volatile
     var currentPort: Int = 0
         private set
 
+    private val _state = MutableStateFlow(ServerState())
+    val state: StateFlow<ServerState> = _state.asStateFlow()
+
     val isAlive: Boolean get() = process?.isAlive == true
+    val isStarting: Boolean get() = _state.value.starting
+
+    /** 已啟動時直接沿用，不停止正在跑的任務；啟動期間的呼叫會等同一把鎖。 */
+    fun ensureStarted(ctx: Context, port: Int, password: String, savePath: File): String? =
+        synchronized(lifecycle) {
+            if (isAlive && currentPort > 0) return null
+            if (!Downloader.isValid(Downloader.binary(ctx))) {
+                _state.value = ServerState(starting = true)
+                try {
+                    Downloader.ensure(ctx, false) { _, _ -> }
+                } catch (t: Throwable) {
+                    val message = t.message ?: t.toString()
+                    _state.value = ServerState(error = message)
+                    return message
+                }
+            }
+            startLocked(ctx, port, password, savePath)
+        }
 
     /** 成功回傳 null，失敗回傳可直接顯示的訊息 */
-    fun start(ctx: Context, port: Int, password: String, savePath: File): String? {
-        stop()
+    fun start(ctx: Context, port: Int, password: String, savePath: File): String? =
+        synchronized(lifecycle) {
+            startLocked(ctx, port, password, savePath)
+        }
+
+    private fun startLocked(ctx: Context, port: Int, password: String, savePath: File): String? {
+        stopLocked()
+        _state.value = ServerState(starting = true)
 
         val bin = Downloader.binary(ctx)
-        if (!Downloader.isValid(bin)) return "backend binary is missing or broken"
+        if (!Downloader.isValid(bin)) {
+            val message = "backend binary is missing or broken"
+            _state.value = ServerState(error = message)
+            return message
+        }
         bin.setExecutable(true, false)
         if (!Downloader.ensureWritable(savePath)) {
-            return "novel folder is not writable: ${savePath.absolutePath}"
+            val message = "novel folder is not writable: ${savePath.absolutePath}"
+            _state.value = ServerState(error = message)
+            return message
         }
 
         // 設定、日誌、下載歷史放 App 私有目錄（--data-dir）
@@ -62,11 +106,14 @@ object Server {
             }
         }
         if (started == null) {
-            return "cannot execute backend\n${failures.toString().trim()}"
+            val message = "cannot execute backend\n${failures.toString().trim()}"
+            _state.value = ServerState(error = message)
+            return message
         }
 
         process = started
         currentPort = port
+        _state.value = ServerState(alive = true, port = port, starting = true)
         synchronized(output) { output.clear() }
 
         val running = started
@@ -84,13 +131,14 @@ object Server {
         if (waitForHttp(port, 25_000)) {
             // 啟動後立刻把儲存路徑寫進上游設定，避免輸出落到行程工作目錄
             runCatching { Api.setSavePath("http://127.0.0.1:$port", savePath.absolutePath) }
+            _state.value = ServerState(alive = true, port = port, starting = false)
             return null
         }
 
         val tailText = tail().joinToString("\n")
         val stillAlive = running.isAlive
-        stop()
-        return buildString {
+        stopLocked()
+        val message = buildString {
             append("backend did not respond on 127.0.0.1:$port within 25s")
             if (!stillAlive) append("\nprocess exited")
             if (tailText.isNotBlank()) {
@@ -98,16 +146,25 @@ object Server {
                 append(tailText)
             }
         }
+        _state.value = ServerState(error = message)
+        return message
     }
 
-    fun stop() {
-        val p = process ?: return
+    fun stop() = synchronized(lifecycle) {
+        stopLocked()
+    }
+
+    private fun stopLocked() {
+        val p = process
         process = null
         currentPort = 0
-        runCatching {
-            p.destroy()
-            if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroyForcibly()
+        if (p != null) {
+            runCatching {
+                p.destroy()
+                if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroyForcibly()
+            }
         }
+        _state.value = ServerState()
     }
 
     fun tail(count: Int = 12): List<String> = synchronized(output) {

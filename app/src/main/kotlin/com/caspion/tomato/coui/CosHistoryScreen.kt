@@ -73,11 +73,11 @@ fun CosHistoryScreen(
                     val entry = deleting ?: lastDeleting ?: return@OverlayListDialog
                     when (index) {
                         0 -> History.deleteFrom(History.internalRoot(ctx), entry)
-                        1 -> History.deleteFrom(History.customRoot(ctx), entry)
+                        1 -> History.deleteFrom(History.customRoot(ctx), entry, custom = true)
                         else -> {
                             History.deleteFrom(History.internalRoot(ctx), entry)
                             History.deleteFrom(History.externalRoot(ctx), entry)
-                            History.deleteFrom(History.customRoot(ctx), entry)
+                            History.deleteFrom(History.customRoot(ctx), entry, custom = true)
                         }
                     }
                     History.remove(ctx, entry.id)

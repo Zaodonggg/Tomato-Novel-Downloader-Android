@@ -168,4 +168,8 @@
     <string name="about_sponsor_summary">点击查看微信赞赏码</string>
     <string name="about_sponsor_dialog_title">赞助作者</string>
     <string name="btn_close">关闭</string>
+    <string name="book_output_missing">未找到已完成的 TXT 或 EPUB 文件</string>
+    <string name="book_download_busy">已有下载任务进行中</string>
+    <string name="book_save_failed">下载或保存失败：%1$s</string>
+    <string name="book_cancel_unconfirmed">无法确认任务已停止，未完成的文件暂时保留</string>
 </resources>

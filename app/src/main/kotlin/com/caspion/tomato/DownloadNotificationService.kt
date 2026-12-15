@@ -44,9 +44,7 @@ class DownloadNotificationService : Service() {
         val port = intent?.getIntExtra(EXTRA_PORT, 0) ?: 0
         val jobId = intent?.getLongExtra(EXTRA_JOB_ID, -1L) ?: -1L
         if (intent?.action == ACTION_CANCEL) {
-            if (port > 0 && jobId >= 0) {
-                runCatching { Api.cancel("http://127.0.0.1:$port", jobId) }
-            }
+            if (!DownloadSession.cancel(jobId)) return START_NOT_STICKY
             polling?.cancel()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()

@@ -17,8 +17,8 @@ android {
         applicationId = "com.caspion.tomato"
         minSdk = 33
         targetSdk = 37
-        versionCode = 140
-        versionName = "1.7.2"
+        versionCode = 143
+        versionName = "1.7.3"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

@@ -169,4 +169,8 @@
     <string name="about_sponsor_summary">Tap to view reward QR code</string>
     <string name="about_sponsor_dialog_title">Sponsor the Author</string>
     <string name="btn_close">Close</string>
+    <string name="book_output_missing">No completed TXT or EPUB file found</string>
+    <string name="book_download_busy">A download is already in progress</string>
+    <string name="book_save_failed">Download or save failed: %1$s</string>
+    <string name="book_cancel_unconfirmed">Could not confirm cancellation; unfinished files were kept</string>
 </resources>
