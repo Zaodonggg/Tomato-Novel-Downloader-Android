@@ -172,4 +172,5 @@
     <string name="book_download_busy">已有下载任务进行中</string>
     <string name="book_save_failed">下载或保存失败：%1$s</string>
     <string name="book_cancel_unconfirmed">无法确认任务已停止，未完成的文件暂时保留</string>
+    <string name="about_downloading_unknown">下载中…</string>
 </resources>

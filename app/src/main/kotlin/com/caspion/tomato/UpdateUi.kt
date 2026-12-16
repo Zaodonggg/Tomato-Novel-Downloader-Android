@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
@@ -23,31 +26,52 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 下載並安裝更新（含實況通知）；回傳是否成功 */
-suspend fun performUpdateDownload(
-    ctx: Context,
-    url: String,
-    onProgress: (Float?) -> Unit = {},
-): Boolean {
-    val title = ctx.getString(R.string.notif_update_title)
-    ProgressNotificationService.start(ctx, title)
-    return try {
-        val file = withContext(Dispatchers.IO) {
-            Updater.download(ctx, url) { p ->
-                onProgress(p)
-                p?.let { ProgressNotificationService.update(ctx, (it * 100).toInt(), title) }
+/** 更新工作由應用持有，關閉彈窗或切頁不取消下載。 */
+internal object AppUpdateTask {
+    data class State(val running: Boolean = false, val progress: Float? = null)
+    val state = kotlinx.coroutines.flow.MutableStateFlow(State())
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+    private var task: kotlinx.coroutines.Deferred<Boolean>? = null
+
+    fun start(ctx: Context, url: String): kotlinx.coroutines.Deferred<Boolean> {
+        task?.takeIf { it.isActive }?.let { return it }
+        val app = ctx.applicationContext
+        state.value = State(running = true)
+        return scope.async {
+            val title = app.getString(R.string.notif_update_title)
+            ProgressNotificationService.start(app, title)
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    var previous = -1
+                    var lastUpdate = 0L
+                    Updater.download(app, url) { p ->
+                        val percent = p?.let { (it * 100).toInt().coerceIn(0, 100) } ?: -1
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if ((percent != previous && now - lastUpdate >= 150) || (percent == 100 && previous != 100)) {
+                            state.value = State(true, p)
+                            if (percent >= 0 && percent != previous) ProgressNotificationService.update(app, percent, title)
+                            previous = percent
+                            lastUpdate = now
+                        }
+                    }
+                }
+                state.value = State(true, 1f)
+                Updater.install(app, file)
+                true
+            } catch (e: Exception) {
+                false
+            } finally {
+                state.value = State()
+                ProgressNotificationService.stop(app)
             }
-        }
-        Updater.install(ctx, file)
-        true
-    } catch (t: Throwable) {
-        false
-    } finally {
-        ProgressNotificationService.stop(ctx)
+        }.also { task = it }
     }
 }
 
-/** 更新資訊對話框：目前版本／最新版本／changelog／取消＋Download */
+suspend fun performUpdateDownload(ctx: Context, url: String): Boolean =
+    withContext(Dispatchers.Main.immediate) { AppUpdateTask.start(ctx, url).await() }
+
+/** 更新資訊對話框：目前版本／最新版本／changelog／關閉＋下載進度 */
 @Composable
 fun UpdateInfoDialog(
     info: ReleaseInfo,
@@ -56,12 +80,14 @@ fun UpdateInfoDialog(
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
 ) {
+    val transfer by AppUpdateTask.state.collectAsState()
+    val busy = downloading || transfer.running
     val ctx = LocalContext.current
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     OverlayDialog(
         show = show,
         title = stringResource(R.string.about_new_version),
-        onDismissRequest = { if (!downloading) onDismiss() },
+        onDismissRequest = onDismiss,
         renderInRootScaffold = true,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -98,16 +124,18 @@ fun UpdateInfoDialog(
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 TextButton(
-                    text = stringResource(R.string.btn_cancel),
-                    onClick = { if (!downloading) onDismiss() },
+                    text = stringResource(R.string.btn_close),
+                    onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
                 Button(
-                    onClick = { if (!downloading) onDownload() },
+                    onClick = onDownload,
+                    enabled = !busy,
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(R.string.dl_download))
+                    Text(if (busy) transfer.progress?.let { stringResource(R.string.about_downloading, (it * 100).toInt()) }
+                        ?: stringResource(R.string.about_downloading_unknown) else stringResource(R.string.dl_download))
                 }
             }
         }

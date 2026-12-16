@@ -15,7 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
+import com.caspion.tomato.AppUpdateTask
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +71,8 @@ fun CosAboutScreen(
     var statusLine by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf<Float?>(null) }
+    val updateTransfer by AppUpdateTask.state.collectAsState()
+    val progress = updateTransfer.progress
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showSponsorDialog by remember { mutableStateOf(false) }
@@ -105,10 +108,9 @@ fun CosAboutScreen(
         if (downloading) return
         scope.launch {
             downloading = true
-            progress = null
             statusLine = null
             try {
-                val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
+                val info = if (forceDownload) release else withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
                 if (info == null) {
                     statusLine = ctx.getString(R.string.about_no_release)
@@ -125,11 +127,14 @@ fun CosAboutScreen(
                     statusLine = ctx.getString(R.string.about_no_release)
                     return@launch
                 }
-                val ok = performUpdateDownload(ctx, url) { p -> progress = p }
+                val ok = performUpdateDownload(ctx, url)
                 statusLine = ctx.getString(if (ok) R.string.about_install_started else R.string.about_install_failed)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                statusLine = ctx.getString(R.string.about_check_failed)
             } finally {
                 downloading = false
-                progress = null
             }
         }
     }
@@ -146,12 +151,11 @@ fun CosAboutScreen(
                 show = showUpdateDialog && dialogInfo != null,
                 info = dialogInfo,
                 downloading = downloading,
-                onDismiss = { if (!downloading) showUpdateDialog = false },
+                onDismiss = { showUpdateDialog = false },
                 onDownload = {
                     val target = dialogInfo
                     if (!downloading && target != null) {
-                        showUpdateDialog = false
-                        directUpdate(forceDownload = true)
+                        if (!AppUpdateTask.state.value.running) directUpdate(forceDownload = true)
                     }
                 },
             )
@@ -396,6 +400,8 @@ fun CosUpdateInfoDialog(
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
 ) {
+    val transfer by AppUpdateTask.state.collectAsState()
+    val busy = downloading || transfer.running
     val ctx = LocalContext.current
     val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
@@ -404,7 +410,7 @@ fun CosUpdateInfoDialog(
         backgroundModifier = blur?.backgroundModifier ?: Modifier,
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
-        onDismissRequest = { if (!downloading) onDismiss() },
+        onDismissRequest = onDismiss,
         customContent = {
             val scrollState = rememberScrollState()
             Column(
@@ -446,12 +452,13 @@ fun CosUpdateInfoDialog(
         },
     ) {
         DialogButtonBar(
-            negative = DialogButtonBarAction(stringResource(R.string.btn_cancel)) {
-                if (!downloading) onDismiss()
+            negative = DialogButtonBarAction(stringResource(R.string.btn_close)) {
+                onDismiss()
             },
             positive = DialogButtonBarAction(
-                text = stringResource(R.string.dl_download),
-                enabled = !downloading && !info?.apkUrl.isNullOrBlank(),
+                text = if (busy) transfer.progress?.let { stringResource(R.string.about_downloading, (it * 100).toInt()) }
+                    ?: stringResource(R.string.about_downloading_unknown) else stringResource(R.string.dl_download),
+                enabled = !busy && !info?.apkUrl.isNullOrBlank(),
                 recommended = true,
             ) {
                 if (!downloading) onDownload()

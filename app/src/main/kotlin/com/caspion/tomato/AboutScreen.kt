@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,7 +77,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
     var statusLine by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf<Float?>(null) }
+    val updateTransfer by AppUpdateTask.state.collectAsState()
+    val progress = updateTransfer.progress
     var error by remember { mutableStateOf<String?>(null) }
 
     fun checkUpdate(showDialog: Boolean = false) {
@@ -108,9 +110,8 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
         scope.launch {
             downloading = true
             error = null
-            progress = null
             try {
-                val info = withContext(Dispatchers.IO) { Updater.latest(channel) }
+                val info = if (forceDownload) release else withContext(Dispatchers.IO) { Updater.latest(channel) }
                 release = info
                 if (info == null) {
                     statusLine = ctx.getString(R.string.about_no_release)
@@ -126,15 +127,18 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     error = ctx.getString(R.string.about_no_release)
                     return@launch
                 }
-                val ok = performUpdateDownload(ctx, url) { p -> progress = p }
+                val ok = performUpdateDownload(ctx, url)
                 if (ok) {
                     statusLine = ctx.getString(R.string.about_install_started)
                 } else {
                     error = ctx.getString(R.string.about_install_failed)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = ctx.getString(R.string.about_check_failed)
             } finally {
                 downloading = false
-                progress = null
             }
         }
     }
@@ -450,8 +454,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
             downloading = downloading,
             onDismiss = { showUpdateDialog = false },
             onDownload = {
-                showUpdateDialog = false
-                directUpdate(forceDownload = true)
+                if (!AppUpdateTask.state.value.running) directUpdate(forceDownload = true)
             },
         )
     }
@@ -764,7 +767,14 @@ object Updater {
                     }
                 }
             }
+            if (total > 0 && done != total) throw java.io.IOException("Incomplete update download")
+            java.util.zip.ZipFile(out).use { apk ->
+                if (apk.getEntry("AndroidManifest.xml") == null) throw java.io.IOException("Invalid update APK")
+            }
             return out
+        } catch (e: Exception) {
+            out.delete()
+            throw e
         } finally {
             conn.disconnect()
         }
@@ -793,6 +803,7 @@ fun AutoUpdateDialog(ctx: Context, isCos: Boolean = false) {
     val scope = rememberCoroutineScope()
     var info by remember { mutableStateOf<ReleaseInfo?>(null) }
     var downloading by remember { mutableStateOf(false) }
+    var show by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         val channel = Prefs.updateChannel(ctx)
@@ -811,10 +822,10 @@ fun AutoUpdateDialog(ctx: Context, isCos: Boolean = false) {
         if (isCos) {
             com.caspion.tomato.coui.CosTheme {
                 com.caspion.tomato.coui.CosUpdateInfoDialog(
-                    show = true,
+                    show = show,
                     info = update,
                     downloading = downloading,
-                    onDismiss = { if (!downloading) info = null },
+                    onDismiss = { show = false },
                     onDownload = {
                         val url = update.apkUrl
                         if (!downloading && url != null) {
@@ -822,7 +833,7 @@ fun AutoUpdateDialog(ctx: Context, isCos: Boolean = false) {
                                 downloading = true
                                 performUpdateDownload(ctx, url)
                                 downloading = false
-                                info = null
+                                show = false
                             }
                         }
                     },
@@ -831,9 +842,9 @@ fun AutoUpdateDialog(ctx: Context, isCos: Boolean = false) {
         } else {
         UpdateInfoDialog(
             info = update,
-            show = true,
+            show = show,
             downloading = downloading,
-            onDismiss = { if (!downloading) info = null },
+            onDismiss = { show = false },
             onDownload = {
                 val url = update.apkUrl
                 if (!downloading && url != null) {
@@ -841,7 +852,7 @@ fun AutoUpdateDialog(ctx: Context, isCos: Boolean = false) {
                         downloading = true
                         performUpdateDownload(ctx, url)
                         downloading = false
-                        info = null
+                        show = false
                     }
                 }
             },
