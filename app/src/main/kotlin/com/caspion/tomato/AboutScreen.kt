@@ -55,6 +55,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -239,26 +240,50 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
-                OverlayDropdownPreference(
-                    items = langItems,
-                    selectedIndex = when (Prefs.lang(ctx)) {
-                        "zh-CN" -> 1
-                        "zh-TW" -> 2
-                        "en" -> 3
-                        else -> 0
-                    },
-                    title = stringResource(R.string.lang_row),
-                    onSelectedIndexChange = { index ->
-                        val tag = when (index) {
-                            1 -> "zh-CN"
-                            2 -> "zh-TW"
-                            3 -> "en"
-                            else -> ""
-                        }
-                        Prefs.setLang(ctx, tag)
-                        (ctx as? android.app.Activity)?.recreate()
-                    },
-                )
+                if (barStyle == 2) {
+                    GlassDropdownPreference(
+                        backdrop = LocalMiuixPageBackdrop.current,
+                        items = langItems,
+                        selectedIndex = when (Prefs.lang(ctx)) {
+                            "zh-CN" -> 1
+                            "zh-TW" -> 2
+                            "en" -> 3
+                            else -> 0
+                        },
+                        title = stringResource(R.string.lang_row),
+                        onSelectedIndexChange = { index ->
+                            val tag = when (index) {
+                                1 -> "zh-CN"
+                                2 -> "zh-TW"
+                                3 -> "en"
+                                else -> ""
+                            }
+                            Prefs.setLang(ctx, tag)
+                            (ctx as? android.app.Activity)?.recreate()
+                        },
+                    )
+                } else {
+                    OverlayDropdownPreference(
+                        items = langItems,
+                        selectedIndex = when (Prefs.lang(ctx)) {
+                            "zh-CN" -> 1
+                            "zh-TW" -> 2
+                            "en" -> 3
+                            else -> 0
+                        },
+                        title = stringResource(R.string.lang_row),
+                        onSelectedIndexChange = { index ->
+                            val tag = when (index) {
+                                1 -> "zh-CN"
+                                2 -> "zh-TW"
+                                3 -> "en"
+                                else -> ""
+                            }
+                            Prefs.setLang(ctx, tag)
+                            (ctx as? android.app.Activity)?.recreate()
+                        },
+                    )
+                }
             }
         }
 
@@ -271,20 +296,38 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
-                OverlayDropdownPreference(
-                    items = listOf(
-                        stringResource(R.string.channel_release),
-                        stringResource(R.string.channel_canary),
-                    ),
-                    selectedIndex = if (channel == "canary") 1 else 0,
-                    title = stringResource(R.string.update_channel),
-                    onSelectedIndexChange = { index ->
-                        channel = if (index == 1) "canary" else "release"
-                        Prefs.setUpdateChannel(ctx, channel)
-                        release = null
-                        statusLine = null
-                    },
-                )
+                if (barStyle == 2) {
+                    GlassDropdownPreference(
+                        backdrop = LocalMiuixPageBackdrop.current,
+                        items = listOf(
+                            stringResource(R.string.channel_release),
+                            stringResource(R.string.channel_canary),
+                        ),
+                        selectedIndex = if (channel == "canary") 1 else 0,
+                        title = stringResource(R.string.update_channel),
+                        onSelectedIndexChange = { index ->
+                            channel = if (index == 1) "canary" else "release"
+                            Prefs.setUpdateChannel(ctx, channel)
+                            release = null
+                            statusLine = null
+                        },
+                    )
+                } else {
+                    OverlayDropdownPreference(
+                        items = listOf(
+                            stringResource(R.string.channel_release),
+                            stringResource(R.string.channel_canary),
+                        ),
+                        selectedIndex = if (channel == "canary") 1 else 0,
+                        title = stringResource(R.string.update_channel),
+                        onSelectedIndexChange = { index ->
+                            channel = if (index == 1) "canary" else "release"
+                            Prefs.setUpdateChannel(ctx, channel)
+                            release = null
+                            statusLine = null
+                        },
+                    )
+                }
                 ArrowPreference(
                     title = stringResource(R.string.about_check_update),
                     summary = when {

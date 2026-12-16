@@ -111,6 +111,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -929,23 +930,44 @@ private fun TomatoApp(
                                     },
                                     onClick = { showPasswordDialog = true },
                                 )
-                                OverlayDropdownPreference(
-                                    items = listOf(
-                                        stringResource(R.string.save_path_pick),
-                                        stringResource(R.string.save_path_custom),
-                                    ),
-                                    selectedIndex = -1,
-                                    showValue = false,
-                                    title = stringResource(R.string.row_data_dir),
-                                    summary = dataDirPath,
-                                    onSelectedIndexChange = { index ->
-                                        if (index == 0) {
-                                            folderPicker.launch(null)
-                                        } else {
-                                            showDataDirDialog = true
-                                        }
-                                    },
-                                )
+                                if (barStyle == 2) {
+                                    GlassDropdownPreference(
+                                        backdrop = LocalMiuixPageBackdrop.current,
+                                        items = listOf(
+                                            stringResource(R.string.save_path_pick),
+                                            stringResource(R.string.save_path_custom),
+                                        ),
+                                        selectedIndex = -1,
+                                        showValue = false,
+                                        title = stringResource(R.string.row_data_dir),
+                                        summary = dataDirPath,
+                                        onSelectedIndexChange = { index ->
+                                            if (index == 0) {
+                                                folderPicker.launch(null)
+                                            } else {
+                                                showDataDirDialog = true
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    OverlayDropdownPreference(
+                                        items = listOf(
+                                            stringResource(R.string.save_path_pick),
+                                            stringResource(R.string.save_path_custom),
+                                        ),
+                                        selectedIndex = -1,
+                                        showValue = false,
+                                        title = stringResource(R.string.row_data_dir),
+                                        summary = dataDirPath,
+                                        onSelectedIndexChange = { index ->
+                                            if (index == 0) {
+                                                folderPicker.launch(null)
+                                            } else {
+                                                showDataDirDialog = true
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
 

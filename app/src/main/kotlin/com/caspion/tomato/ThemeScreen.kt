@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -53,28 +54,54 @@ fun ThemeScreen(
                         .padding(bottom = 12.dp),
                     insideMargin = PaddingValues(0.dp),
                 ) {
-                    OverlayDropdownPreference(
-                        items = listOf(
-                            stringResource(R.string.theme_follow_system),
-                            stringResource(R.string.theme_light),
-                            stringResource(R.string.theme_dark),
-                        ),
-                        selectedIndex = when (themeMode) {
-                            Prefs.THEME_LIGHT -> 1
-                            Prefs.THEME_DARK -> 2
-                            else -> 0
-                        },
-                        title = stringResource(R.string.theme_mode),
-                        onSelectedIndexChange = { index ->
-                            onThemeModeChange(
-                                when (index) {
-                                    1 -> Prefs.THEME_LIGHT
-                                    2 -> Prefs.THEME_DARK
-                                    else -> Prefs.THEME_SYSTEM
-                                },
-                            )
-                        },
-                    )
+                    if (barStyle == 2) {
+                        GlassDropdownPreference(
+                            backdrop = LocalMiuixPageBackdrop.current,
+                            items = listOf(
+                                stringResource(R.string.theme_follow_system),
+                                stringResource(R.string.theme_light),
+                                stringResource(R.string.theme_dark),
+                            ),
+                            selectedIndex = when (themeMode) {
+                                Prefs.THEME_LIGHT -> 1
+                                Prefs.THEME_DARK -> 2
+                                else -> 0
+                            },
+                            title = stringResource(R.string.theme_mode),
+                            onSelectedIndexChange = { index ->
+                                onThemeModeChange(
+                                    when (index) {
+                                        1 -> Prefs.THEME_LIGHT
+                                        2 -> Prefs.THEME_DARK
+                                        else -> Prefs.THEME_SYSTEM
+                                    },
+                                )
+                            },
+                        )
+                    } else {
+                        OverlayDropdownPreference(
+                            items = listOf(
+                                stringResource(R.string.theme_follow_system),
+                                stringResource(R.string.theme_light),
+                                stringResource(R.string.theme_dark),
+                            ),
+                            selectedIndex = when (themeMode) {
+                                Prefs.THEME_LIGHT -> 1
+                                Prefs.THEME_DARK -> 2
+                                else -> 0
+                            },
+                            title = stringResource(R.string.theme_mode),
+                            onSelectedIndexChange = { index ->
+                                onThemeModeChange(
+                                    when (index) {
+                                        1 -> Prefs.THEME_LIGHT
+                                        2 -> Prefs.THEME_DARK
+                                        else -> Prefs.THEME_SYSTEM
+                                    },
+                                )
+                            },
+                        )
+                    }
                 }
             }
 
@@ -104,17 +131,32 @@ fun ThemeScreen(
                         .padding(bottom = 12.dp),
                     insideMargin = PaddingValues(0.dp),
                 ) {
-                    OverlayDropdownPreference(
-                        items = listOf(
-                            stringResource(R.string.ui_default),
-                            stringResource(R.string.ui_hyperos3),
-                            stringResource(R.string.ui_hyperos4),
-                            stringResource(R.string.ui_coloros17),
-                        ),
-                        selectedIndex = barStyle.coerceIn(0, 3),
-                        title = stringResource(R.string.theme_bar_style),
-                        onSelectedIndexChange = onBarStyleChange,
-                    )
+                    if (barStyle == 2) {
+                        GlassDropdownPreference(
+                            backdrop = LocalMiuixPageBackdrop.current,
+                            items = listOf(
+                                stringResource(R.string.ui_default),
+                                stringResource(R.string.ui_hyperos3),
+                                stringResource(R.string.ui_hyperos4),
+                                stringResource(R.string.ui_coloros17),
+                            ),
+                            selectedIndex = barStyle.coerceIn(0, 3),
+                            title = stringResource(R.string.theme_bar_style),
+                            onSelectedIndexChange = onBarStyleChange,
+                        )
+                    } else {
+                        OverlayDropdownPreference(
+                            items = listOf(
+                                stringResource(R.string.ui_default),
+                                stringResource(R.string.ui_hyperos3),
+                                stringResource(R.string.ui_hyperos4),
+                                stringResource(R.string.ui_coloros17),
+                            ),
+                            selectedIndex = barStyle.coerceIn(0, 3),
+                            title = stringResource(R.string.theme_bar_style),
+                            onSelectedIndexChange = onBarStyleChange,
+                        )
+                    }
                     SwitchPreference(
                         checked = predictiveBack,
                         onCheckedChange = onPredictiveBackChange,

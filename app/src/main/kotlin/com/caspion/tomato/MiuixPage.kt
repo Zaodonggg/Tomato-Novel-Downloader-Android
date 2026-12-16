@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -30,6 +32,8 @@ import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
+internal val LocalMiuixPageBackdrop = staticCompositionLocalOf<top.yukonga.miuix.kmp.blur.Backdrop?> { null }
 
 /**
  * Miuix 統一頁面殼（對照 miuix-guidelines）：
@@ -114,6 +118,7 @@ fun MiuixPageScaffold(
                 .layerBackdrop(pageBackdrop)
                 .background(MiuixTheme.colorScheme.surface),
         ) {
+            CompositionLocalProvider(LocalMiuixPageBackdrop provides pageBackdrop) {
             content(
                 scrollBehavior,
                 PaddingValues(
@@ -121,6 +126,7 @@ fun MiuixPageScaffold(
                     bottom = padding.calculateBottomPadding() + 16.dp,
                 ),
             )
+            }
             overlays(pageBackdrop)
         }
     }

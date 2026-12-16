@@ -68,6 +68,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Recent
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -370,15 +371,28 @@ fun DownloaderTab(
                     .padding(bottom = 12.dp),
                 insideMargin = PaddingValues(0.dp),
             ) {
-                OverlayDropdownPreference(
-                    items = listOf("TXT", "EPUB"),
-                    selectedIndex = if (format == "txt") 0 else 1,
-                    title = stringResource(R.string.dl_format),
-                    onSelectedIndexChange = { index ->
-                        format = if (index == 0) "txt" else "epub"
-                        Prefs.setDlFormat(ctx, format)
-                    },
-                )
+                if (barStyle == 2) {
+                    GlassDropdownPreference(
+                        backdrop = LocalMiuixPageBackdrop.current,
+                        items = listOf("TXT", "EPUB"),
+                        selectedIndex = if (format == "txt") 0 else 1,
+                        title = stringResource(R.string.dl_format),
+                        onSelectedIndexChange = { index ->
+                            format = if (index == 0) "txt" else "epub"
+                            Prefs.setDlFormat(ctx, format)
+                        },
+                    )
+                } else {
+                    OverlayDropdownPreference(
+                        items = listOf("TXT", "EPUB"),
+                        selectedIndex = if (format == "txt") 0 else 1,
+                        title = stringResource(R.string.dl_format),
+                        onSelectedIndexChange = { index ->
+                            format = if (index == 0) "txt" else "epub"
+                            Prefs.setDlFormat(ctx, format)
+                        },
+                    )
+                }
             }
 
             PullToRefresh(

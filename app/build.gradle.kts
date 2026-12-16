@@ -17,8 +17,8 @@ android {
         applicationId = "com.caspion.tomato"
         minSdk = 33
         targetSdk = 37
-        versionCode = 143
-        versionName = "1.7.3"
+        versionCode = 145
+        versionName = "1.7.4-canary 2"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -81,12 +81,12 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.ui:ui:1.13.0")
     implementation("androidx.compose.foundation:foundation:1.13.0")
-    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc04")
-    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:0.9.5-rc04")
-    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5-rc04")
-    implementation("top.yukonga.miuix.kmp:miuix-blur:0.9.5-rc04")
-    implementation("top.yukonga.miuix.kmp:miuix-glass:0.9.5-rc04")
-    implementation("top.yukonga.miuix.kmp:miuix-nav:0.9.5-rc04")
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-blur:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-glass:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-nav:0.9.5-rc06")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
