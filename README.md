@@ -107,5 +107,5 @@ Android SDK 可用 `https://mirrors.cloud.tencent.com/AndroidSDK/` 下載。
 網站服務條款；作者不對使用本工具造成的任何後果負責。
 
 
-**Buy me a coffee**
+## Buy me a coffee
 <img width="1126" height="1126" alt="mm_reward_qrcode_1797082756413" src="https://github.com/user-attachments/assets/a168416c-9e55-46cf-a0d9-ca45b6a497d3" />
