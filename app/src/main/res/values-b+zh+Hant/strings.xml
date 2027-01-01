@@ -11,14 +11,14 @@
     <string name="status_missing">未安裝</string>
     <string name="status_preparing">準備啟動…</string>
     <string name="status_downloading">正在下載主程式…</string>
-    <string name="status_checking_port">檢查端口 %1$d…</string>
+    <string name="status_checking_port">檢查連接埠 %1$d…</string>
     <string name="status_starting">啟動後端…</string>
     <string name="status_running">已啟動 · 127.0.0.1:%1$d</string>
     <string name="status_start_failed">啟動失敗</string>
     <string name="status_failed">失敗</string>
     <string name="status_stopped">已停止</string>
     <string name="status_download_failed">下載失敗</string>
-    <string name="error_port_in_use">端口 %1$d 已被占用</string>
+    <string name="error_port_in_use">連接埠 %1$d 已被佔用</string>
     <string name="status_ready">待啟動</string>
 
     <string name="binary_downloaded">主程式 %1$s · 已安裝</string>
@@ -26,7 +26,7 @@
     <string name="progress_percent">%1$d%%</string>
     <string name="progress_working">處理中…</string>
 
-    <string name="row_port">端口</string>
+    <string name="row_port">連接埠</string>
     <string name="row_port_value">127.0.0.1:%1$s</string>
     <string name="row_password">網頁密碼</string>
     <string name="password_set">已設定</string>
@@ -39,12 +39,12 @@
     <string name="btn_update_backend">更新主程式</string>
     <string name="btn_retry">重試</string>
     <string name="btn_cancel">取消</string>
-    <string name="btn_save">保存</string>
+    <string name="btn_save">儲存</string>
     <string name="btn_grant">前往授權</string>
 
-    <string name="dialog_port_title">端口</string>
+    <string name="dialog_port_title">連接埠</string>
     <string name="dialog_port_summary">只監聽 127.0.0.1，範圍 1024–65535</string>
-    <string name="dialog_port_label">端口</string>
+    <string name="dialog_port_label">連接埠</string>
     <string name="dialog_password_title">網頁密碼</string>
     <string name="dialog_password_summary">留空就是不需要密碼</string>
     <string name="dialog_password_label">密碼</string>
@@ -57,16 +57,16 @@
     <string name="dialog_data_error_write">這個路徑不能寫，請授權檔案存取或換一個</string>
     <string name="dialog_data_permission_note">App 專屬目錄以外的路徑需要「所有檔案存取」權限</string>
 
-    <string name="port_err_empty">請先填入端口號</string>
-    <string name="port_err_not_number">端口只能是數字</string>
-    <string name="port_err_too_long">端口最大到 65535</string>
-    <string name="port_err_leading_zero">端口不能用 0 開頭</string>
+    <string name="port_err_empty">請先填入連接埠號</string>
+    <string name="port_err_not_number">連接埠只能是數字</string>
+    <string name="port_err_too_long">連接埠最大到 65535</string>
+    <string name="port_err_leading_zero">連接埠不能用 0 開頭</string>
     <string name="port_err_too_small">只能用 1024–65535（1024 以下需要 root）</string>
-    <string name="port_err_too_large">端口最大到 65535</string>
+    <string name="port_err_too_large">連接埠最大到 65535</string>
 
     <string name="lang_system">跟隨系統</string>
     <string name="lang_row">語言</string>
-    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_cn">簡體中文</string>
     <string name="lang_zh_tw">繁體中文</string>
     <string name="lang_en">English</string>
 
@@ -122,7 +122,7 @@
     <string name="about_checking">檢查中…</string>
     <string name="about_up_to_date">已是最新版本</string>
     <string name="about_update_available">有可用更新：%1$s</string>
-    <string name="about_no_release">還沒有發佈版本</string>
+    <string name="about_no_release">還沒有發布版本</string>
     <string name="about_check_failed">檢查更新失敗</string>
     <string name="about_downloading">下載中… %1$d%%</string>
     <string name="about_install_started">已開啟安裝程式</string>
@@ -164,8 +164,8 @@
     <string name="dl_job_title">下載任務</string>
     <string name="dl_server_offline">伺服器未啟動</string>
     <string name="section_sponsor">贊助</string>
-    <string name="about_sponsor">贊助支持</string>
-    <string name="about_sponsor_summary">點擊查看微信讚賞碼</string>
+    <string name="about_sponsor">贊助支援</string>
+    <string name="about_sponsor_summary">點選檢視微信讚賞碼</string>
     <string name="about_sponsor_dialog_title">贊助作者</string>
     <string name="btn_close">關閉</string>
     <string name="book_output_missing">找不到已完成的 TXT 或 EPUB 檔案</string>
