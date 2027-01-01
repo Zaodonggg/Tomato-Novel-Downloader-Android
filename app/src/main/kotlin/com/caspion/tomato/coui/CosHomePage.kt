@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.caspion.tomato.AppInfo
 import com.caspion.tomato.Downloader
@@ -309,6 +310,8 @@ private fun CosPortDialog(
                     onValueChange = { input -> draft = input.filter { it in '0'..'9' }.take(5) },
                     label = stringResource(R.string.dialog_port_label),
                     backgroundMode = TextFieldMode.Line,
+                    insideMargin = DpSize(0.dp, 4.dp),
+                    minHeight = 40.dp,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -355,6 +358,8 @@ private fun CosPasswordDialog(
                     onValueChange = { draft = it },
                     label = stringResource(R.string.dialog_password_label),
                     backgroundMode = TextFieldMode.Line,
+                    insideMargin = DpSize(0.dp, 4.dp),
+                    minHeight = 40.dp,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -404,6 +409,8 @@ private fun CosDataDirDialog(
                     onValueChange = { draft = it },
                     label = stringResource(R.string.dialog_data_label),
                     backgroundMode = TextFieldMode.Line,
+                    insideMargin = DpSize(0.dp, 4.dp),
+                    minHeight = 40.dp,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))

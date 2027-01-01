@@ -1,6 +1,15 @@
 package com.caspion.tomato
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -147,13 +156,45 @@ fun UpdateInfoDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
-                    text = downloadLabel,
-                    onClick = onDownload,
-                    enabled = !busy,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    modifier = Modifier.weight(1f),
-                )
+                if (busy) {
+                    // 官方按鈕裁切外形，官方進度條提供填色；不用自繪路徑或動效。
+                    Button(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.weight(1f).semantics { stateDescription = downloadLabel },
+                        insideMargin = PaddingValues(0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            disabledColor = MiuixTheme.colorScheme.secondaryContainer,
+                        ),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            LinearProgressIndicator(
+                                progress = transfer.progress?.coerceIn(0f, 1f),
+                                height = ButtonDefaults.MinHeight,
+                                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                    foregroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                    backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                                ),
+                            )
+                            Text(
+                                text = transfer.progress?.let { stringResource(R.string.progress_percent, (it.coerceIn(0f, 1f) * 100).toInt()) } ?: "…",
+                                style = MiuixTheme.textStyles.button,
+                                color = MiuixTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
+                        }
+                    }
+                } else {
+                    TextButton(
+                        text = downloadLabel,
+                        onClick = onDownload,
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

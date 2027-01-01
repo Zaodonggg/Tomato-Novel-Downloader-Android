@@ -445,19 +445,28 @@ fun CosUpdateInfoDialog(
             }
         },
     ) {
-        DialogButtonBar(
-            negative = DialogButtonBarAction(stringResource(R.string.btn_close)) {
-                onDismiss()
-            },
-            positive = DialogButtonBarAction(
-                text = if (busy) transfer.progress?.let { stringResource(R.string.about_downloading, (it * 100).toInt()) }
-                    ?: stringResource(R.string.about_downloading_unknown) else stringResource(R.string.dl_download),
-                enabled = !busy && !info?.apkUrl.isNullOrBlank(),
-                recommended = true,
-            ) {
-                if (!downloading) onDownload()
-            },
-        )
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            io.github.suqi8.coui.kmp.basic.TextButton(
+                text = stringResource(R.string.btn_close),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+            )
+            io.github.suqi8.coui.kmp.basic.InstallLoadProgress(
+                text = if (busy) transfer.progress?.let {
+                    stringResource(R.string.progress_percent, (it.coerceIn(0f, 1f) * 100).toInt())
+                } ?: stringResource(R.string.about_downloading_unknown) else stringResource(R.string.dl_download),
+                onClick = { if (!busy) onDownload() },
+                modifier = Modifier.weight(1f),
+                state = if (busy) io.github.suqi8.coui.kmp.basic.InstallLoadState.Loading else io.github.suqi8.coui.kmp.basic.InstallLoadState.Idle,
+                progress = transfer.progress?.coerceIn(0f, 1f) ?: 0f,
+                enabled = busy || !info?.apkUrl.isNullOrBlank(),
+                style = io.github.suqi8.coui.kmp.basic.InstallLoadStyle.Large,
+            )
+        }
     }
 }
 
