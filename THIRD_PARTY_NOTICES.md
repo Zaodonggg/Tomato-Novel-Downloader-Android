@@ -16,7 +16,16 @@
 
 - 專案：https://github.com/compose-miuix-ui/miuix
 - 授權：Apache License 2.0
-- 用途：本 App 全部介面元件的設計與實作基礎（`miuix-ui`、`miuix-preference`、`miuix-icons-symbol`）。
+- 版本：0.9.5-rc08。
+- 用途：預設、HyperOS 3 / 4 樣式的元件、設定列、圖標、模糊、玻璃與導航（`miuix-ui`、`miuix-preference`、`miuix-icons-symbol`、`miuix-blur`、`miuix-glass`、`miuix-nav`）。
+
+## COUI（Compose Multiplatform UI 元件庫，Apache-2.0）
+
+- 專案：https://github.com/suqi8/coui
+- 版本：2.3.0。
+- 著作權：compose-coui-ui contributors。
+- 授權：https://github.com/suqi8/coui/blob/main/LICENSE
+- 用途：ColorOS 17 樣式的元件、設定列、圖標、材質模糊與浮動底欄（`coui-ui`、`coui-preference`、`coui-icons`、`coui-blur`）。
 
 ## Jetpack Compose / AndroidX（Apache-2.0）
 

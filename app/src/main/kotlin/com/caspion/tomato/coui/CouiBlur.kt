@@ -1,11 +1,9 @@
 package com.caspion.tomato.coui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import io.github.suqi8.coui.kmp.blur.Backdrop
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.blur.MaterialBlendMode
@@ -36,10 +34,7 @@ val LocalPageBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 fun rememberPageBackdrop(): LayerBackdrop? {
     if (!LocalCouiBlurEnabled.current || !isRuntimeShaderSupported()) return null
     val background = COUITheme.colorScheme.backgroundWithCard
-    return rememberLayerBackdrop {
-        drawRect(background)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = background)
 }
 
 /**
@@ -60,7 +55,10 @@ fun rememberMaterialBackdropProvider(backdrop: Backdrop?): MaterialBackdropProvi
     }
 }
 
-/** Bridges a backdrop to coui-ui's `LocalPopupMaterialBlur` (dropdowns, list popups, context menus). */
+/**
+ * Bridges a backdrop to coui-ui's `LocalPopupMaterialBlur` (dropdowns, list popups, context menus)
+ * and `LocalPanelMaterialBlur` (every Overlay dialog and bottom sheet, the library's own included).
+ */
 @Composable
 fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
     val active = LocalCouiBlurEnabled.current && backdrop != null && isRuntimeShaderSupported()
@@ -73,31 +71,6 @@ fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
             null
         }
     }
-}
-
-/**
- * The COUI 17 blurred panel of a dialog or bottom sheet: pass [backgroundModifier] and
- * [backgroundColor] to the component's `backgroundModifier` / `backgroundColor`.
- */
-@Immutable
-class PanelBlur(val backgroundModifier: Modifier, val backgroundColor: Color)
-
-/**
- * Returns the panel blur for the page behind, or null (keep the opaque surface).
- *
- * @param style e.g. `MaterialBlurDefaults::dialog` or `MaterialBlurDefaults::bottomSheet`.
- */
-@Composable
-fun panelBlur(style: (isDark: Boolean) -> MaterialBlurStyle): PanelBlur? {
-    val backdrop = LocalPageBackdrop.current
-    if (!LocalCouiBlurEnabled.current || backdrop == null || !isRuntimeShaderSupported()) return null
-    return PanelBlur(
-        backgroundModifier = Modifier.couiMaterialBlur(
-            backdrop = backdrop,
-            style = style(COUITheme.colorScheme.isDark),
-        ),
-        backgroundColor = Color.Transparent,
-    )
 }
 
 private fun MaterialBackdropSpec.toViewBlurStyle(): ViewBlurStyle = ViewBlurStyle(

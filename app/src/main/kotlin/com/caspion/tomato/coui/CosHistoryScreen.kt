@@ -25,12 +25,10 @@ import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.Icon
-import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Delete
 import io.github.suqi8.coui.kmp.icon.extended.Share
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.layout.ListDialogItem
 import io.github.suqi8.coui.kmp.menu.OverlayContextMenu
 import io.github.suqi8.coui.kmp.overlay.OverlayListDialog
@@ -53,14 +51,10 @@ fun CosHistoryScreen(
         topBarStyle = CouiTopBarStyle.Large,
         wide = isWideWindow(),
         overlays = {
-            val blur = panelBlur(MaterialBlurDefaults::dialog)
             OverlayListDialog(
                 show = deleting != null,
                 title = stringResource(R.string.history_delete_title),
                 summary = (deleting ?: lastDeleting)?.title.orEmpty(),
-                backgroundModifier = blur?.backgroundModifier ?: Modifier,
-                backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-                materialStroke = blur != null,
                 items = listOf(
                     ListDialogItem(stringResource(R.string.history_delete_private)),
                     ListDialogItem(stringResource(R.string.history_delete_custom)),

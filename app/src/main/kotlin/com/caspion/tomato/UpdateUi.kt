@@ -7,19 +7,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -84,6 +87,15 @@ fun UpdateInfoDialog(
     val busy = downloading || transfer.running
     val ctx = LocalContext.current
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val windowHeight = LocalWindowInfo.current.containerDpSize.height
+    val changelogMaxHeight = (windowHeight * 0.38f).coerceIn(96.dp, 300.dp)
+    val changelogScroll = rememberScrollState()
+    val downloadLabel = if (busy) {
+        transfer.progress?.let { stringResource(R.string.about_downloading, (it * 100).toInt()) }
+            ?: stringResource(R.string.about_downloading_unknown)
+    } else {
+        stringResource(R.string.dl_download)
+    }
     OverlayDialog(
         show = show,
         title = stringResource(R.string.about_new_version),
@@ -109,13 +121,20 @@ fun UpdateInfoDialog(
                     fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(6.dp))
-                lines.forEach { line ->
-                    Text(
-                        text = "•  $line",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = hintColor,
-                        modifier = Modifier.padding(vertical = 2.dp),
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = changelogMaxHeight)
+                        .verticalScroll(changelogScroll),
+                ) {
+                    lines.forEach { line ->
+                        Text(
+                            text = "•  $line",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = hintColor,
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -128,15 +147,13 @@ fun UpdateInfoDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
-                Button(
+                TextButton(
+                    text = downloadLabel,
                     onClick = onDownload,
                     enabled = !busy,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(if (busy) transfer.progress?.let { stringResource(R.string.about_downloading, (it * 100).toInt()) }
-                        ?: stringResource(R.string.about_downloading_unknown) else stringResource(R.string.dl_download))
-                }
+                )
             }
         }
     }

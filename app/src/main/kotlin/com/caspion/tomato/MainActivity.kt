@@ -68,6 +68,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +90,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,6 +118,16 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Home
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.SettingsFill
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Settings as CouiSettings
+import io.github.suqi8.coui.kmp.icon.extended.SettingsFill as CouiSettingsFill
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 import com.caspion.tomato.liquid.LiquidBottomTabs
@@ -560,10 +574,12 @@ private fun TomatoApp(
     }
 
     val pagerState = rememberPagerState(initialPage = tab.ordinal) { Tab.entries.size }
+    var tabNavigation by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var tabIntent by remember { mutableStateOf(0) }
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage to pagerState.isScrollInProgress }
-            .collect { (page, scrolling) ->
-                if (!scrolling) {
+        snapshotFlow { Triple(pagerState.currentPage, pagerState.isScrollInProgress, tabNavigation?.isActive == true) }
+            .collect { (page, scrolling, navigating) ->
+                if (!scrolling && !navigating) {
                     Tab.entries.getOrNull(page)?.let { tab = it }
                 }
             }
@@ -571,9 +587,16 @@ private fun TomatoApp(
 
     fun selectTab(next: Tab) {
         if (tab == next && pagerState.currentPage == next.ordinal && !pagerState.isScrollInProgress) return
+        val intent = ++tabIntent
+        tabNavigation?.cancel()
         tab = next
-        scope.launch {
-            pagerState.animateScrollToPage(next.ordinal)
+        tabNavigation = scope.launch {
+            try {
+                // 使用者指定保留平滑切頁；快速點選只保留最新意圖。
+                pagerState.animateScrollToPage(next.ordinal)
+            } finally {
+                if (tabIntent == intent) tabNavigation = null
+            }
         }
     }
 
@@ -614,18 +637,22 @@ private fun TomatoApp(
 
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     val liquidBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
-    val cosBgColor = if (isDark) Color.Black else Color(0xFFF5F5F5)
-    val cosBackdrop = io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop {
-        drawRect(cosBgColor)
-        drawContent()
-    }
 
-    val bottomBarContent: @Composable () -> Unit = {
-        // 底欄圖標：使用者提供的 Miuix / COUI 原始圖標（鏤空 = 未選中、實心 = 選中）
-        val miuixOff = listOf(NavIconsOriginal.miuixHomeOff, NavIconsOriginal.miuixDownloadOff, NavIconsOriginal.miuixSettingsOff)
-        val miuixOn = listOf(NavIconsOriginal.miuixHomeOn, NavIconsOriginal.miuixDownloadOn, NavIconsOriginal.miuixSettingsOn)
-        val couiOff = listOf(NavIconsOriginal.couiHomeOff, NavIconsOriginal.couiDownloadOff, NavIconsOriginal.couiSettingsOff)
-        val couiOn = listOf(NavIconsOriginal.couiHomeOn, NavIconsOriginal.couiDownloadOn, NavIconsOriginal.couiSettingsOn)
+    val bottomBarContent: @Composable (io.github.suqi8.coui.kmp.blur.Backdrop?) -> Unit = { cosBackdrop ->
+        // Miuix 底栏全部使用 rc08 组件库官方图标；COUI 仅设置图标使用 2.3.0 官方 Settings / SettingsFill。
+        val miuixOff = listOf(
+            MiuixIcons.Symbol.Home.toImageVector(),
+            MiuixIcons.Symbol.Download.toImageVector(),
+            MiuixIcons.Symbol.Settings.toImageVector(),
+        )
+        val miuixOn = listOf(
+            MiuixIcons.Symbol.HomeFill.toImageVector(),
+            MiuixIcons.Symbol.Download.toImageVector(),
+            MiuixIcons.Symbol.SettingsFill.toImageVector(),
+        )
+        // COUI 的主页、下载保留用户提供的原始图标；设置图标改用组件库新版。
+        val couiOff = listOf(NavIconsOriginal.couiHomeOff, NavIconsOriginal.couiDownloadOff, COUIIcons.CouiSettings)
+        val couiOn = listOf(NavIconsOriginal.couiHomeOn, NavIconsOriginal.couiDownloadOn, COUIIcons.CouiSettingsFill)
         val offIcons = if (barStyle == 3) couiOff else miuixOff
         val onIcons = if (barStyle == 3) couiOn else miuixOn
         val labels = listOf(
@@ -757,7 +784,7 @@ private fun TomatoApp(
         }
     }
 
-    val scaffoldBody: @Composable (PaddingValues) -> Unit = { padding ->
+    val scaffoldBody: @Composable (PaddingValues, io.github.suqi8.coui.kmp.blur.LayerBackdrop?) -> Unit = { padding, cosBackdrop ->
         AutoUpdateDialog(ctx, isCos = barStyle == 3)
         SponsorLaunchDialog(ctx, isCos = barStyle == 3)
         val glassBar = true
@@ -771,7 +798,7 @@ private fun TomatoApp(
                         liquidBar -> Modifier
                             .kyantLayerBackdrop(liquidBackdrop)
                             .background(MiuixTheme.colorScheme.surface)
-                        barStyle == 3 -> Modifier.couiLayerBackdrop(cosBackdrop)
+                        barStyle == 3 && cosBackdrop != null -> Modifier.couiLayerBackdrop(cosBackdrop)
                         else -> Modifier.layerBackdrop(backdrop)
                     },
                 ),
@@ -1187,6 +1214,9 @@ private fun TomatoApp(
                     }
                 }
             }
+            if (barStyle == 3 && !liquidBar && !onSubPage) {
+                io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim(Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
 
@@ -1194,17 +1224,24 @@ private fun TomatoApp(
     // 嚴禁在 Scaffold 外層提供 LocalMaterialBackdrop 或 LocalPageBackdrop，避免被記錄層內的按鈕自採樣
     if (barStyle == 3) {
         com.caspion.tomato.coui.CosTheme {
-            io.github.suqi8.coui.kmp.basic.Scaffold(
-                containerColor = Color.Transparent,
-                contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-                bottomBar = bottomBarContent,
-                content = scaffoldBody,
-            )
+            val cosBackdrop = com.caspion.tomato.coui.rememberPageBackdrop()
+            val popupBlur = com.caspion.tomato.coui.rememberPopupMaterialBlur(cosBackdrop)
+            androidx.compose.runtime.CompositionLocalProvider(
+                io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur provides popupBlur,
+                io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur provides popupBlur,
+            ) {
+                io.github.suqi8.coui.kmp.basic.Scaffold(
+                    containerColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.backgroundWithCard,
+                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+                    bottomBar = { bottomBarContent(cosBackdrop) },
+                    content = { padding -> scaffoldBody(padding, cosBackdrop) },
+                )
+            }
         }
     } else {
         Scaffold(
-            bottomBar = bottomBarContent,
-            content = scaffoldBody,
+            bottomBar = { bottomBarContent(null) },
+            content = { padding -> scaffoldBody(padding, null) },
         )
     }
 }
@@ -1217,12 +1254,19 @@ private fun PortDialog(
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
 ) {
-    var draft by remember { mutableStateOf(initial) }
-
+    val state = rememberTextFieldState(initialText = initial)
     LaunchedEffect(show, initial) {
-        if (show) draft = initial
+        if (show) state.setTextAndPlaceCursorAtEnd(initial)
+    }
+    val portInputTransformation = remember {
+        InputTransformation {
+            val text = asCharSequence().toString()
+            val filtered = text.filter { it in '0'..'9' }.take(5)
+            if (filtered != text) replace(0, length, filtered)
+        }
     }
 
+    val draft = state.text.toString()
     val issue = Ports.validate(draft)
     val issueLabel = issue?.let { stringResource(it.message) }
 
@@ -1235,11 +1279,11 @@ private fun PortDialog(
     ) {
         Column {
             TextField(
-                value = draft,
-                onValueChange = { input -> draft = input.filter { it in '0'..'9' }.take(5) },
+                state = state,
                 label = stringResource(R.string.dialog_port_label),
-                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                inputTransformation = portInputTransformation,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (issueLabel != null) {
@@ -1260,13 +1304,13 @@ private fun PortDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
-                Button(
-                    onClick = { onSave(Ports.toInt(draft)) },
+                TextButton(
+                    text = stringResource(R.string.btn_save),
+                    onClick = { onSave(Ports.toInt(state.text.toString())) },
                     enabled = issue == null,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.btn_save))
-                }
+                )
             }
         }
     }
@@ -1279,10 +1323,15 @@ private fun PasswordDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var draft by remember { mutableStateOf(initial) }
-
+    val state = rememberTextFieldState(initialText = initial)
     LaunchedEffect(show, initial) {
-        if (show) draft = initial
+        if (show) state.setTextAndPlaceCursorAtEnd(initial)
+    }
+    val passwordOutputTransformation = remember {
+        OutputTransformation {
+            val length = asCharSequence().length
+            if (length > 0) replace(0, length, "•".repeat(length))
+        }
     }
 
     OverlayDialog(
@@ -1294,11 +1343,10 @@ private fun PasswordDialog(
     ) {
         Column {
             TextField(
-                value = draft,
-                onValueChange = { draft = it },
+                state = state,
                 label = stringResource(R.string.dialog_password_label),
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                outputTransformation = passwordOutputTransformation,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
@@ -1317,12 +1365,12 @@ private fun PasswordDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
-                Button(
-                    onClick = { onSave(draft) },
+                TextButton(
+                    text = stringResource(R.string.btn_save),
+                    onClick = { onSave(state.text.toString()) },
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.btn_save))
-                }
+                )
             }
         }
     }
@@ -1336,20 +1384,20 @@ private fun DataDirDialog(
     onSave: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
-    var draft by remember { mutableStateOf(initial) }
+    val state = rememberTextFieldState(initialText = initial)
     var error by remember { mutableStateOf<String?>(null) }
     var needGrant by remember { mutableStateOf(false) }
 
     LaunchedEffect(show, initial) {
         if (show) {
-            draft = initial
+            state.setTextAndPlaceCursorAtEnd(initial)
             error = null
             needGrant = false
         }
     }
 
     fun check(): Boolean {
-        val path = draft.trim()
+        val path = state.text.toString().trim()
         return when {
             !path.startsWith("/") -> {
                 error = ctx.getString(R.string.dialog_data_error_abs)
@@ -1378,10 +1426,9 @@ private fun DataDirDialog(
     ) {
         Column {
             TextField(
-                value = draft,
-                onValueChange = { draft = it },
+                state = state,
                 label = stringResource(R.string.dialog_data_label),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
@@ -1423,12 +1470,12 @@ private fun DataDirDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
-                Button(
-                    onClick = { if (check()) onSave(draft.trim()) },
+                TextButton(
+                    text = stringResource(R.string.btn_save),
+                    onClick = { if (check()) onSave(state.text.toString().trim()) },
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.btn_save))
-                }
+                )
             }
         }
     }

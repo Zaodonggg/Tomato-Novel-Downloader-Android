@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownImpl
@@ -35,6 +34,9 @@ import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
 import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
@@ -62,10 +64,11 @@ fun HistoryScreen(
         title = stringResource(R.string.history_title),
         barStyle = barStyle,
         onBack = onBack,
-        overlays = {
+        overlays = { backdrop ->
             DeleteDialog(
                 show = deleting != null,
                 barStyle = barStyle,
+                backdrop = backdrop,
                 entry = deleting ?: lastDeleting,
                 onDismiss = { deleting = null },
                 onDeletePrivate = {
@@ -188,6 +191,7 @@ fun HistoryScreen(
 private fun DeleteDialog(
     show: Boolean,
     barStyle: Int = 0,
+    backdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
     entry: HistoryEntry?,
     onDismiss: () -> Unit,
     onDeletePrivate: () -> Unit,
@@ -201,36 +205,69 @@ private fun DeleteDialog(
         onDismissRequest = onDismiss,
         renderInRootScaffold = true,
         motion = if (barStyle == 2) DialogMotion.Glass else DialogMotion.Default,
+        surface = if (barStyle == 2) glassDialogSurface(backdrop) else null,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (barStyle == 2) 12.dp else 10.dp),
         ) {
-            TextButton(
-                text = stringResource(R.string.history_delete_private),
-                onClick = onDeletePrivate,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(
-                text = stringResource(R.string.history_delete_custom),
-                onClick = onDeleteCustom,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = onDeleteBoth,
-                colors = ButtonDefaults.buttonColorsPrimary(
-                    color = MiuixTheme.colorScheme.error,
-                    contentColor = MiuixTheme.colorScheme.onError,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.history_delete_both))
+            if (barStyle == 2) {
+                GlassDialogButton(
+                    onClick = onDeletePrivate,
+                    modifier = Modifier.fillMaxWidth(),
+                    role = GlassDialogButtonRole.Normal,
+                ) {
+                    Text(stringResource(R.string.history_delete_private), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = onDeleteCustom,
+                    modifier = Modifier.fillMaxWidth(),
+                    role = GlassDialogButtonRole.Normal,
+                ) {
+                    Text(stringResource(R.string.history_delete_custom), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = onDeleteBoth,
+                    modifier = Modifier.fillMaxWidth(),
+                    role = GlassDialogButtonRole.Destructive,
+                ) {
+                    Text(stringResource(R.string.history_delete_both), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    role = GlassDialogButtonRole.Normal,
+                ) {
+                    Text(stringResource(R.string.btn_cancel), style = MiuixTheme.textStyles.button)
+                }
+            } else {
+                TextButton(
+                    text = stringResource(R.string.history_delete_private),
+                    onClick = onDeletePrivate,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    text = stringResource(R.string.history_delete_custom),
+                    onClick = onDeleteCustom,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    text = stringResource(R.string.history_delete_both),
+                    onClick = onDeleteBoth,
+                    colors = ButtonDefaults.textButtonColors(
+                        color = MiuixTheme.colorScheme.error,
+                        disabledColor = MiuixTheme.colorScheme.error.copy(alpha = 0.3f),
+                        textColor = MiuixTheme.colorScheme.onError,
+                        disabledTextColor = MiuixTheme.colorScheme.onError.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    text = stringResource(R.string.btn_cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            TextButton(
-                text = stringResource(R.string.btn_cancel),
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }

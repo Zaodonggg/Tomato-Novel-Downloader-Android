@@ -32,10 +32,8 @@ import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.basic.TextFieldMode
-import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
@@ -299,14 +297,10 @@ private fun CosPortDialog(
     var draft by remember { mutableStateOf(initial) }
     LaunchedEffect(show, initial) { if (show) draft = initial }
     val issue = Ports.validate(draft)
-    val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
         show = show,
         title = stringResource(R.string.dialog_port_title),
         summary = stringResource(R.string.dialog_port_summary),
-        backgroundModifier = blur?.backgroundModifier ?: Modifier,
-        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-        materialStroke = blur != null,
         onDismissRequest = onDismiss,
         customContent = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -349,14 +343,10 @@ private fun CosPasswordDialog(
 ) {
     var draft by remember { mutableStateOf(initial) }
     LaunchedEffect(show, initial) { if (show) draft = initial }
-    val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
         show = show,
         title = stringResource(R.string.dialog_password_title),
         summary = stringResource(R.string.dialog_password_summary),
-        backgroundModifier = blur?.backgroundModifier ?: Modifier,
-        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-        materialStroke = blur != null,
         onDismissRequest = onDismiss,
         customContent = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -402,14 +392,10 @@ private fun CosDataDirDialog(
             error = null
         }
     }
-    val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
         show = show,
         title = stringResource(R.string.dialog_data_title),
         summary = stringResource(R.string.dialog_data_summary),
-        backgroundModifier = blur?.backgroundModifier ?: Modifier,
-        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-        materialStroke = blur != null,
         onDismissRequest = onDismiss,
         customContent = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {

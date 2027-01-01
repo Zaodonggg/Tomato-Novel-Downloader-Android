@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -63,9 +61,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Recent
-import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.ClockFill
 import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -95,7 +91,6 @@ fun DownloaderTab(
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val hintColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val accent = MiuixTheme.colorScheme.primary
 
     var base by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -236,7 +231,7 @@ fun DownloaderTab(
             if (barStyle == 2) {
                 GlassIconButton(onClick = onOpenHistory) {
                     Symbol(
-                        symbol = MiuixIcons.Symbol.Recent,
+                        symbol = MiuixIcons.Symbol.ClockFill,
                         contentDescription = stringResource(R.string.history_title),
                         tint = MiuixTheme.colorScheme.onBackground,
                         modifier = Modifier.size(28.dp),
@@ -245,7 +240,7 @@ fun DownloaderTab(
             } else {
                 IconButton(onClick = onOpenHistory) {
                     Symbol(
-                        symbol = MiuixIcons.Symbol.Recent,
+                        symbol = MiuixIcons.Symbol.ClockFill,
                         contentDescription = stringResource(R.string.history_title),
                         tint = MiuixTheme.colorScheme.onBackground,
                         modifier = Modifier.size(24.dp),
@@ -310,53 +305,6 @@ fun DownloaderTab(
                 expanded = searchExpanded,
                 onExpandedChange = { searchExpanded = it },
                 label = stringResource(R.string.dl_search_hint),
-                leadingIcon = {
-                    Symbol(
-                        symbol = MiuixIcons.Symbol.Search,
-                        contentDescription = null,
-                        tint = hintColor,
-                        modifier = Modifier
-                            .padding(start = 16.dp, end = 8.dp)
-                            .size(20.dp),
-                    )
-                },
-                trailingIcon = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) {
-                        if (query.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .clickable { query = "" },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Symbol(
-                                    symbol = MiuixIcons.Symbol.Close1,
-                                    contentDescription = null,
-                                    tint = hintColor,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .clickable(enabled = query.isNotBlank() && !searching) { doSearch() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Symbol(
-                                symbol = MiuixIcons.Symbol.Search,
-                                contentDescription = stringResource(R.string.dl_search_btn),
-                                tint = if (query.isBlank()) hintColor else accent,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)

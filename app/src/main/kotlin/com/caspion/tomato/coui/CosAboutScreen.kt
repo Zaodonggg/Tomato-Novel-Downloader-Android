@@ -46,10 +46,8 @@ import com.caspion.tomato.performUpdateDownload
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.AppInfoPreference
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
@@ -91,7 +89,7 @@ fun CosAboutScreen(
                 val newer = info != null && isNewerRelease(
                     info.code, info.tag, AppInfo.versionCode(ctx), AppInfo.version(ctx),
                 )
-                if (showDialog && info != null) {
+                if (showDialog && newer) {
                     showUpdateDialog = true
                 }
                 when {
@@ -403,13 +401,9 @@ fun CosUpdateInfoDialog(
     val transfer by AppUpdateTask.state.collectAsState()
     val busy = downloading || transfer.running
     val ctx = LocalContext.current
-    val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
         show = show,
         title = stringResource(R.string.about_new_version),
-        backgroundModifier = blur?.backgroundModifier ?: Modifier,
-        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-        materialStroke = blur != null,
         onDismissRequest = onDismiss,
         customContent = {
             val scrollState = rememberScrollState()
@@ -472,13 +466,9 @@ fun CosSponsorDialog(
     show: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
         show = show,
         title = stringResource(R.string.about_sponsor_dialog_title),
-        backgroundModifier = blur?.backgroundModifier ?: Modifier,
-        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-        materialStroke = blur != null,
         onDismissRequest = onDismiss,
         customContent = {
             Column(

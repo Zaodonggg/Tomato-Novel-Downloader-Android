@@ -18,16 +18,15 @@ import androidx.compose.runtime.setValue
 fun SponsorLaunchDialog(ctx: Context, isCos: Boolean) {
     val code = remember { AppInfo.versionCode(ctx) }
     var show by remember { mutableStateOf(Prefs.sponsorShownCode(ctx) != code) }
-    if (!show) return
-
     val dismiss: () -> Unit = {
         show = false
         Prefs.setSponsorShownCode(ctx, code)
     }
 
     if (isCos) {
-        com.caspion.tomato.coui.CosSponsorDialog(show = true, onDismiss = dismiss)
+        // Keep composed so COUI can finish the dialog's exit transition.
+        com.caspion.tomato.coui.CosSponsorDialog(show = show, onDismiss = dismiss)
     } else {
-        SponsorDialog(show = true, onDismiss = dismiss)
+        SponsorDialog(show = show, onDismiss = dismiss)
     }
 }

@@ -96,7 +96,7 @@ fun AboutScreen(onOpenTheme: () -> Unit, barStyle: Int = 0, topPadding: androidx
                     newer -> ctx.getString(R.string.about_update_available, info.tag)
                     else -> ctx.getString(R.string.about_up_to_date)
                 }
-                if (showDialog && info != null) showUpdateDialog = true
+                if (showDialog && newer) showUpdateDialog = true
             } catch (t: Throwable) {
                 statusLine = ctx.getString(R.string.about_check_failed)
             } finally {

@@ -57,13 +57,11 @@ import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
 import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
 import io.github.suqi8.coui.kmp.basic.topAppBarSearchContent
 import io.github.suqi8.coui.kmp.basic.topAppBarSearchResults
-import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Recent
 import io.github.suqi8.coui.kmp.icon.extended.Search
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.layout.DialogDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
@@ -449,7 +447,6 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
             }
 
             val dialogBook = confirmBook ?: lastConfirmBook
-            val blur = panelBlur(MaterialBlurDefaults::dialog)
             OverlayDialog(
                 show = confirmBook != null,
                 title = dialogBook?.title.orEmpty(),
@@ -466,9 +463,6 @@ fun CosDownloaderScreen(onOpenHistory: () -> Unit) {
                         }
                     }
                 }.orEmpty(),
-                backgroundModifier = blur?.backgroundModifier ?: Modifier,
-                backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
-                materialStroke = blur != null,
                 onDismissRequest = { confirmBook = null },
             ) {
                 DialogButtonBar(

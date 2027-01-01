@@ -2,7 +2,6 @@
 
 package com.caspion.tomato.coui
 
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,12 +46,12 @@ import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.basic.TopAppBarDefaults
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchState
 import io.github.suqi8.coui.kmp.basic.VerticalScrollBar
-import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
 import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
 import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Back
@@ -181,6 +180,7 @@ fun CouiPageScaffold(
             CompositionLocalProvider(
                 LocalPageBackdrop provides backdrop,
                 LocalPopupMaterialBlur provides popupBlur,
+                LocalPanelMaterialBlur provides popupBlur,
             ) {
                 content(scope)
             }
@@ -279,7 +279,7 @@ fun CouiPageTopBar(
         {
             TopAppBarGlow(
                 backdrop = backdrop,
-                scrollOffsetPx = scrollBehavior.glowScrollOffsetPx(),
+                scrollOffsetPx = { scrollBehavior.state.glowScrollOffsetPx },
                 isDark = colors.isDark,
                 baseColor = colors.backgroundWithCard,
                 enabled = true,
@@ -324,6 +324,7 @@ fun CouiPageTopBar(
             largeTitleFontSize = if (home) 40.sp else TopAppBarDefaults.largeTitleFontSize(),
             titlePadding = if (home) 24.dp else Dp.Unspecified,
             largeTitleBottomMargin = if (home) 18.dp else Dp.Unspecified,
+            fadeLargeTitleOnCollapse = home, // with a search field the whole bar scrolls away
             glow = glow,
             navigationIcon = navigationIcon,
             actions = actions,
