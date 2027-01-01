@@ -3,10 +3,12 @@
 一個給 [Tomato-Novel-Downloader](https://github.com/zhongbai2333/Tomato-Novel-Downloader) 用的 Android 啟動器：
 不用 Termux、不用 MT 管理器，安裝後直接開 App，就會在本機起服務、用系統 WebView 開網頁介面。
 
-介面以 [Miuix](https://github.com/compose-miuix-ui/miuix)（Compose Multiplatform）打造，遵循其設計規範。
+介面以 [Miuix](https://github.com/compose-miuix-ui/miuix)（Compose Multiplatform）與 [COUI](https://github.com/suqi8/coui)（ColorOS 17）元件庫打造，提供預設／HyperOS 3／HyperOS 4／ColorOS 17 四種風格，並遵循各元件庫的設計規範。
 
 > ⚠️ 本專案**不是**上游官方 App，與上游作者無關。本專案也**不包含**上游任何程式碼或二進位檔，
 > 只是在執行時從上游 Releases 下載對應的 arm64 執行檔來跑。
+
+目前版本：**1.7.4**（versionCode 149）。
 
 ## 功能
 
@@ -15,15 +17,17 @@
 - 端口可自訂，含完整校驗（純數字、1024–65535、不能 0 開頭、啟動前實測能否 bind）
 - 網頁密碼（對應上游 `TOMATO_WEB_PASSWORD`）
 - 保存路徑可自訂：系統檔案管理器（SAF）選擇，或手動輸入路徑（含可寫性檢查）
-- **內建下載器**：貼書號／連結或直接搜尋，支援 TXT／EPUB，顯示章節進度、可取消
+- **內建下載器**：貼書號／連結或直接搜尋，支援 TXT／EPUB，顯示章節進度、可取消；切換頁面時保留搜尋內容、結果與捲動位置
+- **自動儲存**：下載完成後自動存入設定的儲存目錄，只匯出完成的 TXT／EPUB，不複製封面快取；同名檔案自動加序號，取消後清理本次未完成內容
 - **實況通知**：下載與更新主程式時顯示原生進度通知（Android 16+ 使用 Live Updates，可上島），
   下載任務可直接在通知列取消
-- **底部導航**：主頁／內建下載器／設定；底欄樣式可選 預設／OS3／OS4／液態玻璃
+- 首次啟動依序引導通知、所有檔案存取與安裝未知應用權限；拒絕後仍可繼續使用，特殊權限需在系統設定確認
+- **底部導航**：主頁／內建下載器／設定；底欄樣式可選 預設／HyperOS 3／HyperOS 4／ColorOS 17，另可開啟液態玻璃底欄
 - 主題：跟隨系統／淺色／深色；支援**預測性返回手勢**（前頁預覽）
 - 語言：跟隨系統／简体中文／繁體中文／English（非中文系統一律英文）
 - **日誌**：兩級輸出（一般／詳細）、保留 24 小時、可在 App 內查看與匯出
 - 程式本體放在 App 私有目錄，透過 `/system/bin/linker64` 載入，繞過 Android 對 App 資料目錄的 exec 限制
-- Release 版啟用 R8 混淆與資源縮減，APK 約 3.5 MB
+- Release 版啟用 R8 混淆與資源縮減，APK 約 4.3 MB
 
 ## 運作方式
 
@@ -44,14 +48,15 @@ App 本身不含任何原生程式碼，只是一層殼。
 
 - JDK 21
 - Android SDK：`platforms;android-37.2`、`build-tools;36.0.0`
-- Gradle 9.9.3（AGP 9.5.3 / Kotlin 2.5.0 / Compose 1.13.0 / miuix 0.9.5-rc04）
+- Gradle 9.9.3（AGP 9.5.3 / Kotlin 2.5.0 / Compose 1.13.0 / Miuix 0.9.5-rc08 / COUI 2.3.0）
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 gradle assembleDebug
+gradle assembleRelease
 ```
 
-產物：`app/build/outputs/apk/debug/app-debug.apk`
+產物：`app/build/outputs/apk/debug/app-debug.apk`（Debug）、`app/build/outputs/apk/release/app-release.apk`（Release）
 
 ### 在 aarch64 主機上建置（例如 Termux / Android 容器）
 
@@ -88,18 +93,6 @@ Android SDK 可用 `https://mirrors.cloud.tencent.com/AndroidSDK/` 下載。
 本專案以 [GPL-3.0](LICENSE) 授權（GPL-3.0-or-later）。
 
 第三方元件與上游專案的授權聲明見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-## AI 生成聲明
-
-**本專案為純 AI 構建（AI-generated）**：全部程式碼、資源與文件均由 AI 助手（DeepSeek Harness）依使用者需求生成，
-人類僅負責提出需求、測試與決定方向，未逐行人工撰寫或完整審閱。
-
-因此：
-
-- 程式碼可能包含 AI 產生的錯誤、冗餘或非最佳實作
-- 未經完整的安全性、穩定性與相容性驗證
-- 使用前請自行評估風險；作者與 AI 均不對任何損失負責
-- 歡迎回報問題或提交 PR 改進
 
 ## 免責
 
